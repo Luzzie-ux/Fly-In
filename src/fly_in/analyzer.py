@@ -1,11 +1,12 @@
 # Parser and Config class
+from multiprocessing import Value
 from collections import Counter, abc
 from pathlib import Path
 from string import whitespace
 from typing import ClassVar
 
 from .symbols import Connection, Hub, MapSymbols, Tokens, WhiteSpaces
-from .symbols import MIN, RULES, HUBS
+from .symbols import MIN, RULES, KEYS
 
 
 class Config:
@@ -109,33 +110,74 @@ class Analyser:
         cls.__check_dict(d)
         cls.__files.append(d)
 
+    @staticmethod
+    def __meta(s: str) -> dict[str, str]:
+        if not (s.startswith("[") and s.endswith("]")):
+            msg = f"bad metadata {s!r}"
+            raise AnalysisError(msg)
+        meta = {}
+        for pair in s[1:-1].split():
+            key, sep, value = pair.partition("=")
+            if not sep or not key or not value:
+                msg = f"Bad metadata pair {pair!r}"
+                raise AnalysisError(msg)
+            if key not in KEYS:
+                msg = f"Unknown key. Expected {KEYS!r}, got: {key}"
+                raise AnalysisError(msg)
+            meta[key] = value
+        return meta
+
+    @staticmethod
+    def __transform(tokens: list[str]) -> Hub | Connection:
+        kind, *rest = tokens
+        meta: dict[str, str] = {}
+
+        if rest and rest[-1].startswith("["):
+            meta = Analyser.__meta(rest.pop())
+
+        if kind == Tokens["connection"]:
+            if len(rest) != 1:
+                msg = "connection must be: a-b [metadata]"
+                raise AnalysisError(msg)
+            a, sep, b = rest[0].partition("-")
+            if not sep or not a or not b or "-" in b:
+                msg = f"bad connection {rest[0]!r}"
+                raise AnalysisError(msg)
+            return Connection(a, b, meta)
+
+        if len(rest) != MIN + 1:
+            msg = "hub must be: name x y [metadata]"
+            raise AnalysisError(msg)
+        name, xs, ys = rest
+        try:
+            x, y = int(xs), int(ys)
+        except ValueError:
+            msg = f"coordinates must be integers: {xs} {ys}"
+            raise AnalysisError(msg) from None
+        return Hub(kind, name, x, y, meta)
+
     @classmethod
     def __parser(cls) -> None:
-
-        def metadata(s: str) -> dict[str, str]:
-            return dict([i.split("=") for i in s.split(" ")])
-
+        configs: list[Config] = []
         for file in cls.files():
             config = Config()
+            d = {}
             for k, v in file.items():
-                size = len(v)
-                if v[0] == Tokens["drones"]:
-                    config.drones = int(v[1])
-                elif v[0] in HUBS:
-                    h = Hub(v[0], v[1], int(v[2]), int(v[3]), metadata(v[4]))
-                    if h.kind == Tokens["start"]:
-                        config.start = h
-                    if h.kind == Tokens["hub"]:
-                        config.nodes.append(h)
-                    if h.kind == Tokens["end"]:
-                        config.end = h
-                elif v[0] == Tokens["connections"]:
-                    p = v[1].split("-")
-                    c = Connection(p[0], p[1], metadata(v[2]))
-                    config.connections.append(c)
-                else:
+                if k == -1 or v[0] == Tokens["terminator"]:
                     continue
-            cls.__maps.append(config)
+                try:
+                    if v[0] == Tokens["drones"]:
+                        config.drones = int(v[1])
+                    d[v[0]] = cls.__transform(v)
+                except (AnalysisError, ValueError) as e:
+                    msg = f"[Error]: In {file[-1][0]}, on line {k} "
+                    raise AnalysisError(msg + str(e)) from e
+            start = d[Tokens["start"]]
+            end = d[Tokens["end"]]
+            if isinstance(start, Hub) and isinstance(end, Hub):
+                config.start, config.end = start, end
+            configs.append(config)
+        cls.__maps = configs
 
     @classmethod
     def __semantics(cls) -> None: ...

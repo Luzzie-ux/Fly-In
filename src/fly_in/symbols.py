@@ -7,17 +7,18 @@ class Hub:
     name: str
     x: int
     y: int
-    metadata: dict[str, str] | None
+    metadata: dict[str, str]
 
 
 @dataclass(frozen=True)
 class Connection:
     point_a: str
     point_b: str
-    metadata: dict[str, str] | None
+    metadata: dict[str, str]
 
 
 MIN: int = 2
+MAX: int = 4
 
 Tokens: dict[str, str] = {
         "comment": "#",
@@ -56,3 +57,4 @@ RULES: dict[str, tuple[int, int | None]] = {
 }
 
 HUBS: set[str] = {Tokens["start"], Tokens["hub"], Tokens["end"]}
+KEYS: set[str] = {"zone", "color", "max_link_capacity", "max_drones"}
