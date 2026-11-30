@@ -1,12 +1,19 @@
 # Parser and Config class
-from multiprocessing import Value
 from collections import Counter, abc
 from pathlib import Path
 from string import whitespace
 from typing import ClassVar
 
-from .symbols import Connection, Hub, MapSymbols, Tokens, WhiteSpaces
-from .symbols import MIN, RULES, KEYS
+from .symbols import (
+    KEYS,
+    MIN,
+    RULES,
+    Connection,
+    Hub,
+    MapSymbols,
+    Tokens,
+    WhiteSpaces,
+)
 
 
 class Config:
@@ -101,8 +108,10 @@ class Analyser:
                 if line[0] in WhiteSpaces:
                     continue
                 if line.split(" ") == [line]:
-                    msg = (f"[Error]: on line no.{index}, got: {line}"
-                    ", unable to divide into tokens.")
+                    msg = (
+                            f"[Error]: on line no.{index}, got: {line}"
+                            ", unable to divide into tokens."
+                        )
                     raise ValueError(msg)
                 d[index] = line.strip("\n").split(" ")
             d[index + 1] = [Tokens["terminator"]]
