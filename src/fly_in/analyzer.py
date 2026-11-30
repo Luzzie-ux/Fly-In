@@ -133,6 +133,11 @@ class Analyser:
             if key not in KEYS:
                 msg = f"Unknown key. Expected {KEYS!r}, got: {key}"
                 raise AnalysisError(msg)
+            if (
+                    key in {"max_drones", "max_link_capacity"}
+                ) and (not value.isdigit()):
+                msg = f"Expected int, got: {value}"
+                raise AnalysisError(msg)
             meta[key] = value
         return meta
 
@@ -167,26 +172,34 @@ class Analyser:
 
     @classmethod
     def __parser(cls) -> None:
-        configs: list[Config] = []
         for file in cls.files():
             config = Config()
-            d = {}
+            val: Hub | Connection
+            config.map_name = file[-1][0]
             for k, v in file.items():
                 if k == -1 or v[0] == Tokens["terminator"]:
                     continue
                 try:
                     if v[0] == Tokens["drones"]:
                         config.drones = int(v[1])
-                    d[v[0]] = cls.__transform(v)
+                    val = cls.__transform(v)
                 except (AnalysisError, ValueError) as e:
-                    msg = f"[Error]: In {file[-1][0]}, on line {k} "
+                    msg = f"[Error]: In {config.map_name}, on line {k} "
                     raise AnalysisError(msg + str(e)) from e
-            start = d[Tokens["start"]]
-            end = d[Tokens["end"]]
-            if isinstance(start, Hub) and isinstance(end, Hub):
-                config.start, config.end = start, end
-            configs.append(config)
-        cls.__maps = configs
+
+                if isinstance(val, Connection):
+                    config.connections.append(val)
+                elif isinstance(val, Hub):
+                    config.nodes.append(val)
+
+            nodes = config.nodes
+            for node in nodes:
+                if node.kind == Tokens["start"]:
+                    config.nodes.remove(node)
+                    config.start = node
+                elif node.kind == Tokens["end"]:
+                    config.nodes.remove(node)
+                    config.end = node
 
     @classmethod
     def __semantics(cls) -> None: ...
