@@ -25,7 +25,8 @@ class Config:
     end: Hub
 
     def __init__(self) -> None:
-        return
+        self.nodes = []
+        self.connections = []
 
 
 class AnalysisError(Exception):
@@ -135,7 +136,7 @@ class Analyser:
                 raise AnalysisError(msg)
             if (
                     key in {"max_drones", "max_link_capacity"}
-                ) and (not value.isdigit()):
+                ) and (not value.isascii() and not value.isdecimal()):
                 msg = f"Expected int, got: {value}"
                 raise AnalysisError(msg)
             meta[key] = value
@@ -158,7 +159,7 @@ class Analyser:
                 msg = f"bad connection {rest[0]!r}"
                 raise AnalysisError(msg)
             return Connection(a, b, meta)
-
+        print(len(rest))
         if len(rest) != MIN + 1:
             msg = "hub must be: name x y [metadata]"
             raise AnalysisError(msg)
@@ -170,36 +171,43 @@ class Analyser:
             raise AnalysisError(msg) from None
         return Hub(kind, name, x, y, meta)
 
+    @staticmethod
+    def __attr(config: Config, tokens: list[str]) -> None:
+        if tokens[0] == Tokens["drones"]:
+            config.drones = int(tokens[1])
+            if config.drones < 0:
+                msg = f"drone count cannot be negative, got: {tokens[1]}"
+                raise ValueError(msg)
+            return
+
+        value = Analyser.__transform(tokens)
+        if isinstance(value, Hub):
+            if value.kind == Tokens["start"]:
+                config.start = value
+            if value.kind == Tokens["end"]:
+                config.end = value
+            config.nodes.append(value)
+        elif isinstance(value, Connection):
+            config.connections.append(value)
+
     @classmethod
     def __parser(cls) -> None:
         for file in cls.files():
             config = Config()
-            val: Hub | Connection
             config.map_name = file[-1][0]
             for k, v in file.items():
                 if k == -1 or v[0] == Tokens["terminator"]:
                     continue
+                if len(v) < MIN:
+                    msg = f"missing required values, got: {v!r}"
+                    raise ValueError(msg)
                 try:
-                    if v[0] == Tokens["drones"]:
-                        config.drones = int(v[1])
-                    val = cls.__transform(v)
+                    cls.__attr(config, v)
                 except (AnalysisError, ValueError) as e:
+                    print(k, v)
                     msg = f"[Error]: In {config.map_name}, on line {k} "
                     raise AnalysisError(msg + str(e)) from e
-
-                if isinstance(val, Connection):
-                    config.connections.append(val)
-                elif isinstance(val, Hub):
-                    config.nodes.append(val)
-
-            nodes = config.nodes
-            for node in nodes:
-                if node.kind == Tokens["start"]:
-                    config.nodes.remove(node)
-                    config.start = node
-                elif node.kind == Tokens["end"]:
-                    config.nodes.remove(node)
-                    config.end = node
+            cls.__maps.append(config)
 
     @classmethod
     def __semantics(cls) -> None: ...
