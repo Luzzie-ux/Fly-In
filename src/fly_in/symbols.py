@@ -1,9 +1,23 @@
-Point = tuple[int, int]
-Metadata = dict[str, str]
-Hub = tuple[str, Point, Metadata]
-Connection = tuple[dict[str, str], Metadata]
+from dataclasses import dataclass
 
-MIN = 2
+
+@dataclass(frozen=True)
+class Hub:
+    kind: str
+    name: str
+    x: int
+    y: int
+    metadata: dict[str, str] | None
+
+
+@dataclass(frozen=True)
+class Connection:
+    point_a: str
+    point_b: str
+    metadata: dict[str, str] | None
+
+
+MIN: int = 2
 
 Tokens: dict[str, str] = {
         "comment": "#",

@@ -1,7 +1,9 @@
 .venv
-__pycache__
+__pycache__/
 *.pyc
 build/
 dist/
 maps/
 uv.lock
+.mypy_cache/
+.ruff_cache/

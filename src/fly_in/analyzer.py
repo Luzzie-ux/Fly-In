@@ -9,14 +9,15 @@ from .symbols import MIN, RULES, HUBS
 
 
 class Config:
-    mapname: str
-    nb_drones: int
-    start_hub: Hub
-    hubs: list[Hub]
+    map_name: str
+    drones: int
+    start: Hub
+    nodes: list[Hub]
     connections: list[Connection]
-    end_hub: Hub
+    end: Hub
 
-    def __init__(self) -> None: ...
+    def __init__(self) -> None:
+        return
 
 
 class AnalysisError(Exception):
@@ -99,39 +100,45 @@ class Analyser:
                 if line[0] in WhiteSpaces:
                     continue
                 if line.split(" ") == [line]:
-                    msg = f"[Error]: on line no.{index}, got: {line}"
+                    msg = (f"[Error]: on line no.{index}, got: {line}"
+                    ", unable to divide into tokens.")
                     raise ValueError(msg)
-                d[index] = line.split(" ")
+                d[index] = line.strip("\n").split(" ")
             d[index + 1] = [Tokens["terminator"]]
 
         cls.__check_dict(d)
         cls.__files.append(d)
 
-    @staticmethod
-    def __check_tokens(kind: str, tokens: list[str]) -> None:
-        if kind == Tokens["drones"]:
-            pass
-        elif kind in HUBS:
-            pass
-        elif kind == Tokens["contents"]:
-            pass
-
     @classmethod
     def __parser(cls) -> None:
-        for file in cls.__files:
-            config: Config = Config()
-            try:
-                config.mapname = file[-1][0]
-                for v in file.values():
-                    cls.__check_tokens(v[0], v[1:])
 
-            except ValueError as e:
-                raise AnalysisError(str(e)) from e
+        def metadata(s: str) -> dict[str, str]:
+            return dict([i.split("=") for i in s.split(" ")])
+
+        for file in cls.files():
+            config = Config()
+            for k, v in file.items():
+                size = len(v)
+                if v[0] == Tokens["drones"]:
+                    config.drones = int(v[1])
+                elif v[0] in HUBS:
+                    h = Hub(v[0], v[1], int(v[2]), int(v[3]), metadata(v[4]))
+                    if h.kind == Tokens["start"]:
+                        config.start = h
+                    if h.kind == Tokens["hub"]:
+                        config.nodes.append(h)
+                    if h.kind == Tokens["end"]:
+                        config.end = h
+                elif v[0] == Tokens["connections"]:
+                    p = v[1].split("-")
+                    c = Connection(p[0], p[1], metadata(v[2]))
+                    config.connections.append(c)
+                else:
+                    continue
             cls.__maps.append(config)
 
     @classmethod
-    def __semantics(cls) -> None:
-        pass
+    def __semantics(cls) -> None: ...
 
     @classmethod
     def files(cls) -> abc.Generator[dict[int, list[str]]]:
