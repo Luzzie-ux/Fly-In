@@ -2,41 +2,56 @@
 Analyser Module
 """
 
-from typing import ClassVar
+from pathlib import Path
 from .lexer import Lexer
 from .parser import Parser
 from .checker import Checker
-from .symbols import Map
+from .symbols import Map, Filetokens
 
 MIN = 2
 
 
-class AnalyserError(Exception): ...
+class AnalyserError(Exception):
+    def __init__(self, msg: str | None) -> None:
+        errmsg: str | None = msg
+        if not errmsg:
+            errmsg = "Unknown AnalyserError"
+        super().__init__("[Error]: " + errmsg)
 
 
 class Analyser:
-    __files: ClassVar[list[dict[int, list[str]]]] = []
-    __maps: ClassVar[list[Map]] = []
-
     def __init__(self, argv: list[str]) -> None:
+        self.__maps: list[Map] = []
+
         try:
-            self.lexer = Lexer(self.__default(argv))
-            self.parser = Parser(self.lexer.tokenize())
-            self.checker = Checker(self.parser.transform())
+            self.__lexer = Lexer(self.__default(argv))
+            self.__parser = Parser(self.files())
+            self.__checker = Checker(self.__parser.transform())
         except (OSError, ValueError, TypeError) as err:
             raise AnalyserError(str(err)) from err
 
         self.__validate()
 
     @staticmethod
-    def __default(args: list[str]) -> list[str]:
-        return args
+    def __default(args: list[str]) -> Path:
+        _, path, *rest = args
+        if rest:
+            msg = "Only 1 argument is allowed, expected: file or folder"
+            raise ValueError(msg)
+        if not path or not path.strip():
+            print("[Warnign]: No Arguments Given, loading Demo")
+            for file in Path(__file__).parent.parent.glob("demo"):
+                return file
+        p = Path(path)
+        if p.stat().st_size < 0:
+            msg = "Empty file found"
+            raise ValueError(msg)
+        return p
 
-    @staticmethod
-    def __validate() -> None: ...
+    def __validate(self) -> None: ...
 
-    def files(self) -> list[dict[int, list[str]]]:
-        return self.__files
+    def files(self) -> Filetokens:
+        return self.__lexer.files()
 
     def maps(self) -> list[Map]:
-        return self.__maps
+        return self.__parser.maps()

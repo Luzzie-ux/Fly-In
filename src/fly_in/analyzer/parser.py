@@ -2,11 +2,16 @@
 Parser Module
 """
 
-from .symbols import Map
+from .symbols import Map, Filetokens
 
 
 class Parser:
-    def __init__(self, tokens: list[dict[int, list[str]]) -> None:
-        return
+    def __init__(self, files: Filetokens) -> None:
+        self.__maps = self.__transform(files)
 
-    def transform(self) -> list[Map]: ...
+    @staticmethod
+    def __transform(files: Filetokens) -> list[Map]:
+        return [Map()]
+
+    def maps(self) -> list[Map]:
+        return self.__maps
