@@ -21,8 +21,14 @@ class LexerError(Exception):
 
 class Lexer:
     def __init__(self, path: Path) -> None:
-        paths = [path] if not path.is_dir() else list(path.iterdir())
+        paths = self.__filter(path)
         self.__files = self.__tokenize(paths)
+
+    @staticmethod
+    def __filter(root: Path) -> list[Path]:
+        if root.is_file():
+            return [root]
+        return [p for p in root.rglob("*.txt") if p.is_file()]
 
     @staticmethod
     def __read(file: TextIO) -> dict[int, list[str]]:

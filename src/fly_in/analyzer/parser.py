@@ -27,12 +27,12 @@ class Parser:
     def __main(file: tuple[str, dict[int, list[str]]]) -> Map:
         name, content = file
         print(f"=== Inspecting {name} ===")
-        config = Map(name)
+        m = Map(name)
         try:
             print("{")
             for key, value in content.items():
                 print(f"{key}: {value!r}")
             print("}")
         except ParserError as perr:
-            raise TypeError(str(perr)) from perr
-        return config
+            raise TypeError(f"On {m.name}" + str(perr)) from perr
+        return m
