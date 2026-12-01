@@ -60,8 +60,8 @@ class Path:
 
 
 class Map:
-    def __init__(self) -> None:
-        self.name: str
+    def __init__(self, name: str) -> None:
+        self.name: str = name
         self.nodes: list[Node] = []
         self.paths: list[Path] = []
         self.start: Node

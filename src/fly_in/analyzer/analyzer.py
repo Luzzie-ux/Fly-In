@@ -3,46 +3,46 @@ Analyser Module
 """
 
 from pathlib import Path
+
+from .checker import Checker
 from .lexer import Lexer
 from .parser import Parser
-from .checker import Checker
-from .symbols import Map, Filetokens
+from .symbols import Filetokens, Map
 
 MIN = 2
 
 
-class AnalyserError(Exception):
+class AnalyzerError(Exception):
     def __init__(self, msg: str | None) -> None:
-        errmsg: str | None = msg
-        if not errmsg:
-            errmsg = "Unknown AnalyserError"
-        super().__init__("[Error]: " + errmsg)
+        aerr: str | None = msg
+        if not aerr:
+            aerr = "Unknown AnalyserError"
+        super().__init__("[Error]: " + aerr)
 
 
-class Analyser:
+class Analyzer:
     def __init__(self, argv: list[str]) -> None:
         self.__maps: list[Map] = []
 
         try:
             self.__lexer = Lexer(self.__default(argv))
             self.__parser = Parser(self.files())
-            self.__checker = Checker(self.__parser.transform())
-        except (OSError, ValueError, TypeError) as err:
-            raise AnalyserError(str(err)) from err
+            self.__checker = Checker(self.maps())
+        except (OSError, ValueError, TypeError, SyntaxError) as err:
+            raise AnalyzerError(str(err)) from err
 
         self.__validate()
 
     @staticmethod
     def __default(args: list[str]) -> Path:
-        _, path, *rest = args
-        if rest:
+        if len(args) > MIN:
             msg = "Only 1 argument is allowed, expected: file or folder"
             raise ValueError(msg)
-        if not path or not path.strip():
+        if len(args) < MIN or not args[1].strip():
             print("[Warnign]: No Arguments Given, loading Demo")
             for file in Path(__file__).parent.parent.glob("demo"):
                 return file
-        p = Path(path)
+        p = Path(args[1])
         if p.stat().st_size < 0:
             msg = "Empty file found"
             raise ValueError(msg)

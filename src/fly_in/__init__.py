@@ -1,3 +1,3 @@
-from .analyzer import Analyser, AnalysisError
+from .analyzer import Analyzer, AnalyzerError, Map
 
-__all__ = ["Analyser", "AnalysisError"]
+__all__ = ["Analyzer", "AnalyzerError", "Map"]

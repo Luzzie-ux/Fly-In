@@ -6,14 +6,14 @@
 #    By: rodrpere <rodrpere@student.42porto.com>    +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/11/26 22:11:30 by rodrpere          #+#    #+#              #
-#    Updated: 2026/11/26 22:46:22 by rodrpere         ###   ########.fr        #
+#    Updated: 2026/12/01 13:42:42 by rodrpere         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
 UV = uv
 INTERPRETER = python3
 DEBUGGER = pdb
-RM_DIRS = __pycache__ .mypy_cache
+RM_DIRS = __pycache__ .mypy_cache .ruff_cache
 
 LINTER = flake8 .
 TYCHECK = mypy .
@@ -26,7 +26,7 @@ install:
 	$(UV) sync
 
 run:
-	$(INTERPRETER) -m fly-in
+	$(UV) run $(INTERPRETER) -m fly_in
 
 debug:
 	$(UV) run $(DEBUGGER)

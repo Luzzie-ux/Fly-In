@@ -2,12 +2,21 @@
 Lexer Module
 """
 
-import re
 
-from typing import TextIO
-from pathlib import Path
-from .symbols import WhiteSpaces, MapSymbols, RULES, Filetokens
 from collections import Counter
+from pathlib import Path
+from re import findall
+from typing import TextIO
+
+from .symbols import RULES, Filetokens, MapSymbols, WhiteSpaces
+
+
+class LexerError(Exception):
+    def __init__(self, msg: str | None) -> None:
+        lerr = msg
+        if not lerr:
+            lerr = "Unknown LexerError"
+        super().__init__(lerr)
 
 
 class Lexer:
@@ -21,11 +30,11 @@ class Lexer:
         for index, line in enumerate(file.readlines()):
             if line.startswith(WhiteSpaces):
                 continue
-            contents[index] = re.findall(r"\[[^\]]*\]|\S+", line)
+            contents[index] = findall(r"\[[^\]]*\]|\S+", line)
 
         if not contents:
             msg = "expected content, got: Empty file"
-            raise SyntaxError(msg)
+            raise LexerError(msg)
         return contents
 
     @staticmethod
@@ -33,7 +42,7 @@ class Lexer:
         for k, v in d.items():
             msg = f"in line no.{k} "
             if v[0] not in MapSymbols:
-                raise SyntaxError(msg + f"expected a token, got: {v[0]}")
+                raise LexerError(msg + f"expected a token, got: {v[0]}")
 
         counts = Counter(v[0] for v in d.values() if v)
         for tok, (lo, hi) in RULES.items():
@@ -45,7 +54,7 @@ class Lexer:
                     else f"between {lo} and {hi}"
                 )
                 msg = f"Expected {expected} '{tok}' token(s), got {n}"
-                raise ValueError(msg)
+                raise LexerError(msg)
 
     @staticmethod
     def __tokenize(paths: list[Path]) -> Filetokens:
@@ -53,12 +62,13 @@ class Lexer:
         for path in paths:
             tokens = {}
             with path.open(mode="r", encoding="utf-8") as file:
-                name = file.name
+                p = file.name.rfind("/")
+                name: str = file.name[p + 1:]
                 try:
                     content = Lexer.__read(file)
                     Lexer.__check(content)
-                except SyntaxError as e:
-                    raise ValueError(f"On {name} " + str(e)) from e
+                except LexerError as e:
+                    raise SyntaxError(f"On {name} " + str(e)) from e
                 tokens.update(content)
             files.append((name, tokens))
         return files
