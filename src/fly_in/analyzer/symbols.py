@@ -43,6 +43,12 @@ RULES: dict[str, tuple[int, int | None]] = {
     Tokens["connection"]: (2, None),
 }
 
+META_KEYS = {
+        "zone",
+        "color",
+        "max_drones",
+        "max_link_capacity"
+    }
 
 @dataclass(frozen=True)
 class Node:

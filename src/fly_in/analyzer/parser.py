@@ -4,6 +4,8 @@ Parser Module
 
 from .symbols import Filetokens, Map
 
+MIN = 2
+
 
 class ParserError(Exception):
     def __init__(self, msg: str | None) -> None:
@@ -17,22 +19,14 @@ class Parser:
     def __init__(self, files: Filetokens) -> None:
         self.__maps: list[Map] = []
         for file in files:
-            m = self.__main(file)
+            name, content = file
+            for key, value in content.items():
+                m = self.__dispatch(key, value)
+                m.name = name
             self.__maps.append(m)
 
     def maps(self) -> list[Map]:
         return self.__maps
 
     @staticmethod
-    def __main(file: tuple[str, dict[int, list[str]]]) -> Map:
-        name, content = file
-        print(f"=== Inspecting {name} ===")
-        m = Map(name)
-        try:
-            print("{")
-            for key, value in content.items():
-                print(f"{key}: {value!r}")
-            print("}")
-        except ParserError as perr:
-            raise TypeError(f"On {m.name}" + str(perr)) from perr
-        return m
+    def __dispatch(index: int, line: list[str]) -> Map: ...

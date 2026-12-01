@@ -36,7 +36,22 @@ class Lexer:
         for index, line in enumerate(file.readlines()):
             if line.startswith(WhiteSpaces):
                 continue
-            contents[index] = findall(r"\[[^\]]*\]|\S+", line)
+            s = findall(r"\[[^\]]*\]|\S+", line)
+            kind = s.pop(0)
+            if not s:
+                msg = f"expected key: value [meta], only got: {kind!r}"
+                raise LexerError(msg)
+            last: str = s.pop(-1)
+            if not last.startswith("[") and not last.endswith("]"):
+                s.append(last)
+                if kind == "nbr_drones:":
+                    s.append("[checked=true]")
+                elif kind == "connection:":
+                    s.append("[max_link_capacity=]")
+                elif kind in {"start_hub:", "hub:", "end_hub:"}:
+                    s.append("[zone=normal]")
+            s.insert(0, kind)
+            contents[index] = s
 
         if not contents:
             msg = "expected content, got: Empty file"
