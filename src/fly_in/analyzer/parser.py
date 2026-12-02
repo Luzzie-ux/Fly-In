@@ -24,13 +24,13 @@ class Parser:
         self.__maps: list[Map] = []
         for file in files:
             name, content = file
-            maps = Map()
+            maps: Map = Map().set_name(name)
             try:
                 for key, value in content.items():
-                    self.__dispatch(maps, key, value)
+                    maps = self.__dispatch(key, value)
             except ParserError as perr:
                 raise ParserError(f"On {name} " + str(perr)) from perr
-            self.__maps.append(maps.set_name(name))
+            self.__maps.append(maps)
 
     @staticmethod
     def __convert(s: str) -> dict[str, str]:
@@ -48,7 +48,7 @@ class Parser:
         return meta
 
     @staticmethod
-    def __dispatch(config: Map, index: int, line: list[str]) -> Map:
+    def __dispatch(index: int, line: list[str]) -> Map:
         lineno = f"in line no.{index} "
         newl = line
         kind, metadata = newl.pop(0), newl.pop(-1)
@@ -63,7 +63,8 @@ class Parser:
             for attr, fn in MAP_ATTR.items():
                 if kind != attr:
                     break
-                fn(config, newl, meta)
+                config = fn(Map(), newl, meta)
+
         except TypeError as terr:
             raise ParserError(lineno + str(terr)) from terr
         return config

@@ -45,12 +45,12 @@ MAP_RULES: dict[str, tuple[int, int | None]] = {
 }
 
 META_KEYS: set[str] = {
-        "zone",
-        "color",
-        "max_drones",
-        "max_link_capacity",
-        "meta"
-    }
+    "zone",
+    "color",
+    "max_drones",
+    "max_link_capacity",
+    "meta"
+}
 
 META_RULES = {
     "zone": str,
@@ -69,12 +69,18 @@ class Node:
     y: int
     meta: Metadata
 
+    def __str__(self) -> str:
+        return f"hub {self.name}: ({self.x},{self.y})\n"
+
 
 @dataclass(frozen=True)
 class Path:
     A: str
     B: str
     meta: Metadata
+
+    def __str__(self) -> str:
+        return f"from {self.A} to {self.B}\n"
 
 
 class MapError(TypeError):
@@ -89,6 +95,14 @@ class Map:
         self.__start: Node
         self.__end: Node
         self.__drones: int
+
+    def __str__(self) -> str:
+        name = f"Map {self.__name}\n"
+        start = f"starts in {self.__start!s}\n"
+        nodes = [f"{node!s}" for node in self.__nodes]
+        paths = [f"{path!s}" for path in self.__paths]
+        end = f"ends in {self.__end!s}\n"
+        return f"({name}:{start}{nodes}{end},and its paths are: {paths})"
 
     def set_name(self, name: str) -> "Map":
         self.__name = name
@@ -131,13 +145,7 @@ class Map:
         except ValueError as verr:
             raise MapError(str(verr)) from verr
 
-        node = Node(kind, name, x, y, meta)
-        if node.kind == Tokens["start"]:
-            self.__start = node
-        elif node.kind == Tokens["end"]:
-            self.__end = node
-        self.__nodes.append(node)
-
+        self.__nodes.append(Node(kind, name, x, y, meta))
         return self
 
     def set_path(self, points: list[str], meta: dict[str, str]) -> "Map":

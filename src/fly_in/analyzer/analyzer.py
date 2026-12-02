@@ -32,6 +32,7 @@ class Analyzer:
             raise AnalyzerError(str(err)) from err
 
         self.__validate()
+        print("Analysis complete")
 
     @staticmethod
     def __default(args: list[str]) -> Path:

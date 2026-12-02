@@ -3,7 +3,7 @@ import sys
 from fly_in import Analyzer, AnalyzerError
 
 try:
-    Analyzer(sys.argv)
+    A = Analyzer(sys.argv)
 except AnalyzerError as e:
     print(str(e), file=sys.stderr)
     print("[Ending Fly-In Simulation]")
