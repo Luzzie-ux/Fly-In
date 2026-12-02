@@ -3,6 +3,7 @@ Symbols Module
 """
 
 from dataclasses import dataclass
+from collections.abc import Callable
 
 Metadata = dict[str, str]
 Filetokens = list[tuple[str, dict[int, list[str]]]]
@@ -20,14 +21,14 @@ Tokens: dict[str, str] = {
         "terminator": "\0"
     }
 
-WhiteSpaces: tuple[str, ...] = (
+WHITESPACE: tuple[str, ...] = (
         Tokens["space"],
         Tokens["tab"],
         Tokens["endl"],
         Tokens["comment"]
     )
 
-MapSymbols: tuple[str, ...] = (
+MAP_SYMBOLS: tuple[str, ...] = (
         Tokens["drones"],
         Tokens["start"],
         Tokens["hub"],
@@ -35,7 +36,7 @@ MapSymbols: tuple[str, ...] = (
         Tokens["connection"]
     )
 
-RULES: dict[str, tuple[int, int | None]] = {
+MAP_RULES: dict[str, tuple[int, int | None]] = {
     Tokens["drones"]: (1, 1),
     Tokens["start"]: (1, 1),
     Tokens["end"]: (1, 1),
@@ -43,18 +44,29 @@ RULES: dict[str, tuple[int, int | None]] = {
     Tokens["connection"]: (2, None),
 }
 
-META_KEYS = {
+META_KEYS: set[str] = {
         "zone",
         "color",
         "max_drones",
-        "max_link_capacity"
+        "max_link_capacity",
+        "meta"
     }
+
+META_RULES = {
+    "zone": str,
+    "color": str,
+    "max_drones": int,
+    "max_link_capacity": int,
+    "meta": bool,
+}
+
 
 @dataclass(frozen=True)
 class Node:
     kind: str
     name: str
-    points: tuple[int, int]
+    x: int
+    y: int
     meta: Metadata
 
 
@@ -65,13 +77,84 @@ class Path:
     meta: Metadata
 
 
-class Map:
-    def __init__(self, name: str) -> None:
-        self.name: str = name
-        self.nodes: list[Node] = []
-        self.paths: list[Path] = []
-        self.start: Node
-        self.end: Node
-        self.drones: int
+class MapError(TypeError):
+    ...
 
-    def __grid(self) -> None: ...
+
+class Map:
+    def __init__(self) -> None:
+        self.__name: str
+        self.__nodes: list[Node] = []
+        self.__paths: list[Path] = []
+        self.__start: Node
+        self.__end: Node
+        self.__drones: int
+
+    def set_name(self, name: str) -> "Map":
+        self.__name = name
+        return self
+
+    def set_drone(self, nbrs: list[str], meta: dict[str, str]) -> "Map":
+        del meta
+        n: int
+        max_values = 2
+        if len(nbrs) != max_values:
+            msg = f"expected nbr_drones: value, got: {nbrs}"
+            raise MapError(msg)
+        kind, nbr = nbrs
+        try:
+            n = int(nbr)
+        except ValueError as e:
+            raise MapError(str(e)) from e
+
+        if n < 1:
+            msg = f"key {kind} value cant be negative"
+            raise MapError(msg)
+
+        self.__drones = int(n)
+        return self
+
+    def set_node(self, values: list[str], meta: dict[str, str]) -> "Map":
+        kind = values.pop(0)
+        max_values = 3
+        if len(values) != max_values:
+            msg = f"expected {kind}: name x y, got: {values}"
+            raise MapError(msg)
+
+        name, sx, sy = values
+        if name.find("-") != -1:
+            msg = f"{kind} {name} name cannot contain '-'"
+            raise MapError(msg)
+
+        try:
+            x, y = int(sx), int(sy)
+        except ValueError as verr:
+            raise MapError(str(verr)) from verr
+
+        node = Node(kind, name, x, y, meta)
+        if node.kind == Tokens["start"]:
+            self.__start = node
+        elif node.kind == Tokens["end"]:
+            self.__end = node
+        self.__nodes.append(node)
+
+        return self
+
+    def set_path(self, points: list[str], meta: dict[str, str]) -> "Map":
+        kind = points.pop(0)
+        if len(points) != 1:
+            msg = f"expected {kind}: pointA-pointB ,got: {points}"
+            raise MapError(msg)
+        a, b = points[0].split("-")
+        path = Path(a, b, meta)
+        self.__paths.append(path)
+        return self
+
+
+MAP_ATTR: dict[str, Callable[[Map, list[str], dict[str, str]], Map]] = {
+    Tokens["drones"]: Map.set_drone,
+    Tokens["start"]: Map.set_node,
+    Tokens["hub"]: Map.set_node,
+    Tokens["end"]: Map.set_node,
+    Tokens["connection"]: Map.set_path,
+}

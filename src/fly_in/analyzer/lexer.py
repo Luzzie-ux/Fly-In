@@ -8,7 +8,7 @@ from pathlib import Path
 from re import findall
 from typing import TextIO
 
-from .symbols import RULES, Filetokens, MapSymbols, WhiteSpaces
+from .symbols import Filetokens, MAP_SYMBOLS, MAP_RULES, WHITESPACE 
 
 
 class LexerError(Exception):
@@ -34,7 +34,7 @@ class Lexer:
     def __read(file: TextIO) -> dict[int, list[str]]:
         contents: dict[int, list[str]] = {}
         for index, line in enumerate(file.readlines()):
-            if line.startswith(WhiteSpaces):
+            if line.startswith(WHITESPACE):
                 continue
             s = findall(r"\[[^\]]*\]|\S+", line)
             kind = s.pop(0)
@@ -44,12 +44,9 @@ class Lexer:
             last: str = s.pop(-1)
             if not last.startswith("[") and not last.endswith("]"):
                 s.append(last)
-                if kind == "nbr_drones:":
-                    s.append("[checked=true]")
-                elif kind == "connection:":
-                    s.append("[max_link_capacity=]")
-                elif kind in {"start_hub:", "hub:", "end_hub:"}:
-                    s.append("[zone=normal]")
+                s.append("[meta=false]")
+            else:
+                s.append(last)
             s.insert(0, kind)
             contents[index] = s
 
@@ -62,11 +59,11 @@ class Lexer:
     def __check(d: dict[int, list[str]]) -> None:
         for k, v in d.items():
             msg = f"in line no.{k} "
-            if v[0] not in MapSymbols:
+            if v[0] not in MAP_SYMBOLS:
                 raise LexerError(msg + f"expected a token, got: {v[0]}")
 
         counts = Counter(v[0] for v in d.values() if v)
-        for tok, (lo, hi) in RULES.items():
+        for tok, (lo, hi) in MAP_RULES.items():
             n = counts[tok]
             if n < lo or (hi is not None and n > hi):
                 expected = (
