@@ -2,8 +2,8 @@
 Symbols Module
 """
 
-from dataclasses import dataclass
 from collections.abc import Callable
+from dataclasses import dataclass
 
 Metadata = dict[str, str]
 Filetokens = list[tuple[str, dict[int, list[str]]]]

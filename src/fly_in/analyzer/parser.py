@@ -2,8 +2,9 @@
 Parser Module
 """
 
-from .symbols import Filetokens, Map, MAP_ATTR
 from re import fullmatch
+
+from .symbols import MAP_ATTR, Filetokens, Map
 
 MIN = 2
 _PAIR = r"[^\s=\[\]]+=[^\s=\[\]]+"

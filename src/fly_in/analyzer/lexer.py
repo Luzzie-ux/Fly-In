@@ -8,7 +8,7 @@ from pathlib import Path
 from re import findall
 from typing import TextIO
 
-from .symbols import Filetokens, MAP_SYMBOLS, MAP_RULES, WHITESPACE 
+from .symbols import MAP_RULES, MAP_SYMBOLS, WHITESPACE, Filetokens
 
 
 class LexerError(Exception):
