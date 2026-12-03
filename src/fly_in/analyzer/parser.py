@@ -1,5 +1,5 @@
 """
-Parser Module
+SyntaxAnalysis Module
 """
 
 from re import fullmatch
@@ -11,63 +11,62 @@ _PAIR = r"[^\s=\[\]]+=[^\s=\[\]]+"
 _META = rf"\[{_PAIR}(?: {_PAIR})*\]"
 
 
-class ParserError(Exception):
+class SyntaxAnalysisError(Exception):
     def __init__(self, msg: str | None) -> None:
         perr = msg
         if not perr:
-            perr = "Unknown ParserError found"
+            perr = "Unknown SyntaxAnalysisError found"
         super().__init__(perr)
 
 
-class Parser:
+class SyntaxAnalysis:
     def __init__(self, files: Filetokens) -> None:
         self.__maps: list[Map] = []
         for file in files:
             name, content = file
-            maps: Map = Map().set_name(name)
+            mapy = Map().set_name(name)
             try:
                 for key, value in content.items():
-                    maps = self.__dispatch(key, value)
-            except ParserError as perr:
-                raise ParserError(f"On {name} " + str(perr)) from perr
-            self.__maps.append(maps)
+                    self.__dispatch(mapy, key, value)
+            except SyntaxAnalysisError as perr:
+                raise SyntaxError(f"On {name} " + str(perr)) from perr
+            self.__maps.append(mapy)
 
     @staticmethod
     def __convert(s: str) -> dict[str, str]:
         if fullmatch(_META, s) is None:
             msg = f"expected [key=value ...], got: {s}"
-            raise ParserError(msg)
+            raise ValueError(msg)
 
         meta: dict[str, str] = {}
         for pair in s[1:-1].split(" "):
             key, value = pair.split("=")
             if key in meta:
                 msg = f"duplicate metadata key '{key}' in: {s}"
-                raise ParserError(msg)
+                raise ValueError(msg)
             meta[key] = value
         return meta
 
     @staticmethod
-    def __dispatch(index: int, line: list[str]) -> Map:
+    def __dispatch(mapy: Map, index: int, line: list[str]) -> None:
         lineno = f"in line no.{index} "
         newl = line
         kind, metadata = newl.pop(0), newl.pop(-1)
 
         if not newl:
             msg = f"expected more values, got: {line}"
-            raise ParserError(lineno + msg)
+            raise SyntaxAnalysisError(lineno + msg)
         newl.insert(0, kind)
 
         try:
-            meta = Parser.__convert(metadata)
+            meta = SyntaxAnalysis.__convert(metadata)
             for attr, fn in MAP_ATTR.items():
-                if kind != attr:
+                if kind == attr:
+                    fn(mapy, newl, meta)
                     break
-                config = fn(Map(), newl, meta)
 
-        except TypeError as terr:
-            raise ParserError(lineno + str(terr)) from terr
-        return config
+        except (TypeError, ValueError) as merr:
+            raise SyntaxAnalysisError(lineno + str(merr)) from merr
 
     def maps(self) -> list[Map]:
         return self.__maps

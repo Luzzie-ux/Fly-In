@@ -1,4 +1,4 @@
-from .analyzer import Analyzer, AnalyzerError
+from .analyzer import Analyzer, AnalyzisError
 from .symbols import Map
 
-__all__ = ["Analyzer", "AnalyzerError", "Map"]
+__all__ = ["Analyzer", "AnalyzisError", "Map"]

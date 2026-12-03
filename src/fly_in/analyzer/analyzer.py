@@ -4,15 +4,15 @@ Analyser Module
 
 from pathlib import Path
 
-from .checker import Checker
-from .lexer import Lexer
-from .parser import Parser
+from .checker import SemanticalAnalysis
+from .lexer import LexicalAnalysis
+from .parser import SyntaxAnalysis
 from .symbols import Filetokens, Map
 
 MIN = 2
 
 
-class AnalyzerError(Exception):
+class AnalyzisError(Exception):
     def __init__(self, msg: str | None) -> None:
         aerr: str | None = msg
         if not aerr:
@@ -25,11 +25,11 @@ class Analyzer:
         self.__maps: list[Map] = []
 
         try:
-            self.__lexer = Lexer(self.__default(argv))
-            self.__parser = Parser(self.files())
-            self.__checker = Checker(self.maps())
+            self.__lexer = LexicalAnalysis(self.__default(argv))
+            self.__parser = SyntaxAnalysis(self.files())
+            self.__checker = SemanticalAnalysis(self.maps())
         except (OSError, ValueError, TypeError, SyntaxError) as err:
-            raise AnalyzerError(str(err)) from err
+            raise AnalyzisError(str(err)) from err
 
         self.__validate()
         print("Analysis complete")

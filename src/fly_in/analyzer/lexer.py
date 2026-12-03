@@ -1,5 +1,5 @@
 """
-Lexer Module
+LexicalAnalysis Module
 """
 
 
@@ -11,15 +11,15 @@ from typing import TextIO
 from .symbols import MAP_RULES, MAP_SYMBOLS, WHITESPACE, Filetokens
 
 
-class LexerError(Exception):
+class LexicalAnalysisError(Exception):
     def __init__(self, msg: str | None) -> None:
         lerr = msg
         if not lerr:
-            lerr = "Unknown LexerError"
+            lerr = "Unknown LexicalAnalysisError"
         super().__init__(lerr)
 
 
-class Lexer:
+class LexicalAnalysis:
     def __init__(self, path: Path) -> None:
         paths = self.__filter(path)
         self.__files = self.__tokenize(paths)
@@ -40,7 +40,7 @@ class Lexer:
             kind = s.pop(0)
             if not s:
                 msg = f"expected key: value [meta], only got: {kind!r}"
-                raise LexerError(msg)
+                raise LexicalAnalysisError(msg)
             last: str = s.pop(-1)
             if not last.startswith("[") and not last.endswith("]"):
                 s.append(last)
@@ -52,15 +52,15 @@ class Lexer:
 
         if not contents:
             msg = "expected content, got: Empty file"
-            raise LexerError(msg)
+            raise LexicalAnalysisError(msg)
         return contents
 
     @staticmethod
     def __check(d: dict[int, list[str]]) -> None:
         for k, v in d.items():
-            msg = f"in line no.{k} "
+            msg = f"in line no.{k} expected a token"
             if v[0] not in MAP_SYMBOLS:
-                raise LexerError(msg + f"expected a token, got: {v[0]}")
+                raise LexicalAnalysisError(msg + f", got: {v[0]}")
 
         counts = Counter(v[0] for v in d.values() if v)
         for tok, (lo, hi) in MAP_RULES.items():
@@ -72,7 +72,7 @@ class Lexer:
                     else f"between {lo} and {hi}"
                 )
                 msg = f"Expected {expected} '{tok}' token(s), got {n}"
-                raise LexerError(msg)
+                raise LexicalAnalysisError(msg)
 
     @staticmethod
     def __tokenize(paths: list[Path]) -> Filetokens:
@@ -83,9 +83,9 @@ class Lexer:
                 p = file.name.rfind("/")
                 name: str = file.name[p + 1:]
                 try:
-                    content = Lexer.__read(file)
-                    Lexer.__check(content)
-                except LexerError as e:
+                    content = LexicalAnalysis.__read(file)
+                    LexicalAnalysis.__check(content)
+                except LexicalAnalysisError as e:
                     raise SyntaxError(f"On {name} " + str(e)) from e
                 tokens.update(content)
             files.append((name, tokens))

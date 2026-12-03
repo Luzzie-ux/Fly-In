@@ -70,7 +70,7 @@ class Node:
     meta: Metadata
 
     def __str__(self) -> str:
-        return f"hub {self.name}: ({self.x},{self.y})\n"
+        return f"node {self.name} -> ({self.x},{self.y})\n"
 
 
 @dataclass(frozen=True)
@@ -97,12 +97,12 @@ class Map:
         self.__drones: int
 
     def __str__(self) -> str:
-        name = f"Map {self.__name}\n"
-        start = f"starts in {self.__start!s}\n"
-        nodes = [f"{node!s}" for node in self.__nodes]
-        paths = [f"{path!s}" for path in self.__paths]
-        end = f"ends in {self.__end!s}\n"
-        return f"({name}:{start}{nodes}{end},and its paths are: {paths})"
+        name = f"Map {self.__name}:\n"
+        start = f"begins in {self.__start!s}"
+        nodes = "".join([f"{node!s}" for node in self.__nodes])
+        paths = "".join([f"{path!s}" for path in self.__paths])
+        end = f"ends in {self.__end!s}"
+        return f"{name}{start}{nodes}{end}And its paths are:\n{paths}"
 
     def set_name(self, name: str) -> "Map":
         self.__name = name
@@ -145,7 +145,14 @@ class Map:
         except ValueError as verr:
             raise MapError(str(verr)) from verr
 
-        self.__nodes.append(Node(kind, name, x, y, meta))
+        node = Node(kind, name, x, y, meta)
+        if node.kind == Tokens["hub"]:
+            self.__nodes.append(node)
+        elif node.kind == Tokens["start"]:
+            self.__start = node
+        elif node.kind == Tokens["end"]:
+            self.__end = node
+
         return self
 
     def set_path(self, points: list[str], meta: dict[str, str]) -> "Map":
@@ -157,6 +164,24 @@ class Map:
         path = Path(a, b, meta)
         self.__paths.append(path)
         return self
+
+    def get_name(self) -> str:
+        return self.__name
+
+    def get_nodes(self) -> list[Node]:
+        return self.__nodes
+
+    def get_paths(self) -> list[Path]:
+        return self.__paths
+
+    def get_drones(self) -> int:
+        return self.__drones
+
+    def get_start(self) -> Node:
+        return self.__start
+
+    def get_end(self) -> Node:
+        return self.__end
 
 
 MAP_ATTR: dict[str, Callable[[Map, list[str], dict[str, str]], Map]] = {
