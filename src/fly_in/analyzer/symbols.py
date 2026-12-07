@@ -3,9 +3,10 @@ Symbols Module
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 Metadata = dict[str, str]
+Truemetadata = dict[str, str | int | bool]
 Filetokens = list[tuple[str, dict[int, list[str]]]]
 
 Tokens: dict[str, str] = {
@@ -44,20 +45,20 @@ MAP_RULES: dict[str, tuple[int, int | None]] = {
     Tokens["connection"]: (2, None),
 }
 
-META_KEYS: set[str] = {
+META_KEYS: tuple[str, ...] = (
     "zone",
     "color",
     "max_drones",
     "max_link_capacity",
     "meta"
-}
+)
 
 META_RULES = {
-    "zone": str,
-    "color": str,
-    "max_drones": int,
-    "max_link_capacity": int,
-    "meta": bool,
+    META_KEYS[0]: str,
+    META_KEYS[1]: str,
+    META_KEYS[2]: int,
+    META_KEYS[3]: int,
+    META_KEYS[4]: bool,
 }
 
 
@@ -68,9 +69,10 @@ class Node:
     x: int
     y: int
     meta: Metadata
+    truemeta: Truemetadata = field(default_factory=dict)
 
     def __str__(self) -> str:
-        return f"node {self.name} -> ({self.x},{self.y})\n"
+        return f"node {self.name} -> ({self.x},{self.y})"
 
 
 @dataclass(frozen=True)
@@ -78,13 +80,15 @@ class Path:
     A: str
     B: str
     meta: Metadata
+    truemeta: Truemetadata = field(default_factory=dict)
 
     def __str__(self) -> str:
-        return f"from {self.A} to {self.B}\n"
+        return f"from {self.A} to {self.B}"
 
 
 class MapError(TypeError):
-    ...
+    def __init__(self, msg: str = "Unknown MapError") -> None:
+        super().__init__(msg)
 
 
 class Map:
@@ -98,10 +102,10 @@ class Map:
 
     def __str__(self) -> str:
         name = f"Map {self.__name}:\n"
-        start = f"begins in {self.__start!s}"
-        nodes = "".join([f"{node!s}" for node in self.__nodes])
-        paths = "".join([f"{path!s}" for path in self.__paths])
-        end = f"ends in {self.__end!s}"
+        start = f"begins in {self.__start!s}\n"
+        nodes = "\n".join([f"{node!s}" for node in self.__nodes])
+        paths = "\n".join([f"{path!s}" for path in self.__paths])
+        end = f"ends in {self.__end!s}\n"
         return f"{name}{start}{nodes}{end}And its paths are:\n{paths}"
 
     def set_name(self, name: str) -> "Map":

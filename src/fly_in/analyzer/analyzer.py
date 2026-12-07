@@ -30,8 +30,6 @@ class Analyzer:
             self.__checker = SemanticalAnalysis(self.maps())
         except (OSError, ValueError, TypeError, SyntaxError) as err:
             raise AnalyzisError(str(err)) from err
-
-        self.__validate()
         print("Analysis complete")
 
     @staticmethod
@@ -48,8 +46,6 @@ class Analyzer:
             msg = "Empty file found"
             raise ValueError(msg)
         return p
-
-    def __validate(self) -> None: ...
 
     def files(self) -> Filetokens:
         return self.__lexer.files()

@@ -4,7 +4,7 @@ SyntaxAnalysis Module
 
 from re import fullmatch
 
-from .symbols import MAP_ATTR, Filetokens, Map
+from .symbols import MAP_ATTR, META_KEYS, Filetokens, Map
 
 MIN = 2
 _PAIR = r"[^\s=\[\]]+=[^\s=\[\]]+"
@@ -43,6 +43,9 @@ class SyntaxAnalysis:
             key, value = pair.split("=")
             if key in meta:
                 msg = f"duplicate metadata key '{key}' in: {s}"
+                raise ValueError(msg)
+            if key not in META_KEYS:
+                msg = f"unexpected metadata key {key}, expected: {META_KEYS!s}"
                 raise ValueError(msg)
             meta[key] = value
         return meta
