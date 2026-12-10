@@ -6,14 +6,17 @@
 #    By: rodrpere <rodrpere@student.42porto.com>    +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/11/26 22:11:30 by rodrpere          #+#    #+#              #
-#    Updated: 2026/12/01 14:14:31 by rodrpere         ###   ########.fr        #
+#    Updated: 2026/12/10 16:57:59 by rodrpere         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
 UV = uv
 INTERPRETER = python3
 DEBUGGER = pdb
-RM_DIRS = __pycache__ .mypy_cache .ruff_cache
+RM_DIRS = __pycache__ .mypy_cache .ruff_cache .venv
+
+SRCS = src/fly_in
+MAIN = $(SRCS)/__main__.py
 
 LINTER = flake8 .
 TYCHECK = mypy .
@@ -29,10 +32,10 @@ run:
 	$(UV) run $(INTERPRETER) -m fly_in $(MAP)
 
 debug:
-	$(UV) run $(DEBUGGER)
+	$(UV) run $(INTERPRETER) -m $(DEBUGGER) $(MAIN)
 
 clean:
-	@rm -rf $(RM_DIRS)
+	rm -rf $(RM_DIRS)
 
 lint:
 	$(UV) run $(LINTER)
