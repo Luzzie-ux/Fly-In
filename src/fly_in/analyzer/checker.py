@@ -73,7 +73,7 @@ class SemanticalAnalysis:
     def __check_nodes(self, nodes: list[Node]) -> list[Node]:
         try:
             count = 0
-            while (count < len(nodes)):
+            while count < len(nodes):
                 node = nodes[count]
                 node.truemeta.update(self.__check_meta(node.meta))
                 count += 1

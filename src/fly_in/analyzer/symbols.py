@@ -10,32 +10,32 @@ Truemetadata = dict[str, str | int | bool]
 Filetokens = list[tuple[str, dict[int, list[str]]]]
 
 Tokens: dict[str, str] = {
-        "comment": "#",
-        "space": " ",
-        "endl": "\n",
-        "tab": "\t",
-        "drones": "nb_drones:",
-        "start": "start_hub:",
-        "hub": "hub:",
-        "end": "end_hub:",
-        "connection": "connection:",
-        "terminator": "\0"
-    }
+    "comment": "#",
+    "space": " ",
+    "endl": "\n",
+    "tab": "\t",
+    "drones": "nb_drones:",
+    "start": "start_hub:",
+    "hub": "hub:",
+    "end": "end_hub:",
+    "connection": "connection:",
+    "terminator": "\0",
+}
 
 WHITESPACE: tuple[str, ...] = (
-        Tokens["space"],
-        Tokens["tab"],
-        Tokens["endl"],
-        Tokens["comment"]
-    )
+    Tokens["space"],
+    Tokens["tab"],
+    Tokens["endl"],
+    Tokens["comment"],
+)
 
 MAP_SYMBOLS: tuple[str, ...] = (
-        Tokens["drones"],
-        Tokens["start"],
-        Tokens["hub"],
-        Tokens["end"],
-        Tokens["connection"]
-    )
+    Tokens["drones"],
+    Tokens["start"],
+    Tokens["hub"],
+    Tokens["end"],
+    Tokens["connection"],
+)
 
 MAP_RULES: dict[str, tuple[int, int | None]] = {
     Tokens["drones"]: (1, 1),
@@ -50,7 +50,7 @@ META_KEYS: tuple[str, ...] = (
     "color",
     "max_drones",
     "max_link_capacity",
-    "meta"
+    "meta",
 )
 
 META_RULES = {

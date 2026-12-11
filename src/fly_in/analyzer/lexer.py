@@ -2,7 +2,6 @@
 LexicalAnalysis Module
 """
 
-
 from collections import Counter
 from pathlib import Path
 from re import findall
@@ -67,8 +66,10 @@ class LexicalAnalysis:
             n = counts[tok]
             if n < lo or (hi is not None and n > hi):
                 expected = (
-                    f"exactly {lo}" if lo == hi
-                    else f"at least {lo}" if hi is None
+                    f"exactly {lo}"
+                    if lo == hi
+                    else f"at least {lo}"
+                    if hi is None
                     else f"between {lo} and {hi}"
                 )
                 msg = f"Expected {expected} '{tok}' token(s), got {n}"
