@@ -1,20 +1,29 @@
 import sys
 
-from fly_in import Analyzer, AnalyzisError
+from fly_in import Analyzer, AnalyzisError, GameEngine, GameEngineError
 
 
 class Program:
     @staticmethod
-    def start() -> int:
+    def main() -> int:
         try:
             maps = Analyzer(sys.argv).maps()
-        except AnalyzisError as e:
-            print(str(e), file=sys.stderr)
-            print("[Ending Fly-In Simulation]")
+            GameEngine(maps)
+
+        except AnalyzisError as ae:
+            print(str(ae), file=sys.stderr)
             return -1
+
+        except GameEngineError as ge:
+            print(str(ge), file=sys.stderr)
+            return -1
+
+        finally:
+            print("[Ending Fly-In Simulation]")
+
         return 0
 
 
 if __name__ == "__main__":
-    status = Program.start()
+    status = Program.main()
     sys.exit(status)

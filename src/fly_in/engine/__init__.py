@@ -1,5 +1,5 @@
 # src/fly_in/pathfinder/__init__.py
 
-from .engine import Engine, EngineError
+from .game import GameEngine, GameEngineError
 
-__all__ = ["Engine", "EngineError"]
+__all__ = ["GameEngine", "GameEngineError"]

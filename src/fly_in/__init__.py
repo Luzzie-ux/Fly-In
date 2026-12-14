@@ -1,5 +1,12 @@
 # src/fly_in/__init__.py
 
 from .analyzer import Analyzer, AnalyzisError, Map
+from .engine import GameEngine, GameEngineError
 
-__all__ = ["Analyzer", "AnalyzisError", "Map"]
+__all__ = [
+        "Analyzer",
+        "AnalyzisError",
+        "GameEngine",
+        "GameEngineError",
+        "Map",
+    ]
