@@ -8,7 +8,10 @@ class Program:
     def main() -> int:
         try:
             maps = Analyzer(sys.argv).maps()
-            GameEngine(maps)
+            engine = GameEngine(maps)
+            for graph in engine.levels:
+                print(f"==={graph.name}")
+                print(f"{graph!s}")
 
         except AnalyzisError as ae:
             print(str(ae), file=sys.stderr)

@@ -6,7 +6,7 @@
 #    By: rodrpere <rodrpere@student.42porto.com>    +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/11/26 22:11:30 by rodrpere          #+#    #+#              #
-#    Updated: 2026/12/10 16:57:59 by rodrpere         ###   ########.fr        #
+#    Updated: 2026/12/14 16:36:40 by rodrpere         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -35,7 +35,7 @@ debug:
 	$(UV) run $(INTERPRETER) -m $(DEBUGGER) $(MAIN)
 
 clean:
-	rm -rf $(RM_DIRS)
+	find . -type d \( $(patsubst %,-name "%" -o,.) -false \) -prune -exec rm -rf {} +
 
 lint:
 	$(UV) run $(LINTER)

@@ -21,7 +21,8 @@ class GameEngine:
         for rawmap in rawmaps:
             self.level += 1
             try:
-                self.levels.append(Graph(rawmap))
+                graph = Graph(rawmap)
+                self.levels.append(graph)
             except GraphError as merr:
                 raise GameEngineError(str(merr)) from merr
 
