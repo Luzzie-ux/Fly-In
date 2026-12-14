@@ -49,7 +49,7 @@ class Graph:
             (len(zone.name) for row in self.layout for zone in row),
             default=1,
         )
-        return "\n".join(
+        return f"\n=== {self.name}\n" + "\n".join(
             " ".join(f"{zone.name:^{cell_width}}" for zone in row)
             for row in self.layout
         )
