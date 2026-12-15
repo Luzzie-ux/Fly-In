@@ -2,12 +2,21 @@
 Symbols Module
 """
 
-from collections.abc import Callable
 from dataclasses import dataclass, field
+from enum import Enum
 
-Metadata = dict[str, str]
-Truemetadata = dict[str, str | int | bool]
-Filetokens = list[tuple[str, dict[int, list[str]]]]
+
+class Token(Enum):
+    comment = "#"
+    space = " "
+    endl = "\n"
+    tab = "\t"
+    drones = "nb_drones:"
+    start = "start_hub:"
+    hub = "hub:"
+    end = "end_hub:"
+    connection = "connection:"
+
 
 Tokens: dict[str, str] = {
     "comment": "#",
@@ -22,44 +31,13 @@ Tokens: dict[str, str] = {
     "terminator": "\0",
 }
 
-WHITESPACE: tuple[str, ...] = (
-    Tokens["space"],
-    Tokens["tab"],
-    Tokens["endl"],
-    Tokens["comment"],
-)
 
-MAP_SYMBOLS: tuple[str, ...] = (
-    Tokens["drones"],
-    Tokens["start"],
-    Tokens["hub"],
-    Tokens["end"],
-    Tokens["connection"],
-)
-
-MAP_RULES: dict[str, tuple[int, int | None]] = {
-    Tokens["drones"]: (1, 1),
-    Tokens["start"]: (1, 1),
-    Tokens["end"]: (1, 1),
-    Tokens["hub"]: (1, None),
-    Tokens["connection"]: (2, None),
-}
-
-META_KEYS: tuple[str, ...] = (
-    "zone",
-    "color",
-    "max_drones",
-    "max_link_capacity",
-    "meta",
-)
-
-META_RULES = {
-    META_KEYS[0]: str,
-    META_KEYS[1]: str,
-    META_KEYS[2]: int,
-    META_KEYS[3]: int,
-    META_KEYS[4]: bool,
-}
+class Meta(Enum):
+    zone = str
+    color = str
+    max_drones = int
+    max_link_capacity = int
+    meta = bool
 
 
 @dataclass(frozen=True)
@@ -68,8 +46,8 @@ class Node:
     name: str
     x: int
     y: int
-    meta: Metadata
-    truemeta: Truemetadata = field(default_factory=dict)
+    meta: dict[str, str]
+    truemeta: dict[str, str | int | bool] = field(default_factory=dict)
 
     def __str__(self) -> str:
         return f"node {self.name} -> ({self.x},{self.y})"
@@ -79,19 +57,19 @@ class Node:
 class Path:
     A: str
     B: str
-    meta: Metadata
-    truemeta: Truemetadata = field(default_factory=dict)
+    meta: dict[str, str]
+    truemeta: dict[str, str | int | bool] = field(default_factory=dict)
 
     def __str__(self) -> str:
         return f"from {self.A} to {self.B}"
 
 
-class MapError(TypeError):
-    def __init__(self, msg: str = "Unknown MapError") -> None:
+class GraphError(TypeError):
+    def __init__(self, msg: str = "Unknown GraphError") -> None:
         super().__init__(msg)
 
 
-class Map:
+class Graph:
     def __init__(self) -> None:
         self.__name: str
         self.__nodes: list[Node] = []
@@ -101,53 +79,53 @@ class Map:
         self.__drones: int
 
     def __str__(self) -> str:
-        name = f"Map {self.__name}:\n"
+        name = f"Graph {self.__name}:\n"
         start = f"begins in {self.__start!s}\n"
         nodes = "\n".join([f"{node!s}" for node in self.__nodes])
         paths = "\n".join([f"{path!s}" for path in self.__paths])
         end = f"ends in {self.__end!s}\n"
         return f"{name}{start}{nodes}{end}And its paths are:\n{paths}"
 
-    def set_name(self, name: str) -> "Map":
+    def set_name(self, name: str) -> "Graph":
         self.__name = name
         return self
 
-    def set_drone(self, nbrs: list[str], meta: dict[str, str]) -> "Map":
+    def set_drone(self, nbrs: list[str], meta: dict[str, str]) -> "Graph":
         del meta
         n: int
         max_values = 2
         if len(nbrs) != max_values:
             msg = f"expected nbr_drones: value, got: {nbrs}"
-            raise MapError(msg)
+            raise GraphError(msg)
         kind, nbr = nbrs
         try:
             n = int(nbr)
         except ValueError as e:
-            raise MapError(str(e)) from e
+            raise GraphError(str(e)) from e
 
         if n < 1:
             msg = f"key {kind} value cant be negative"
-            raise MapError(msg)
+            raise GraphError(msg)
 
         self.__drones = int(n)
         return self
 
-    def set_node(self, values: list[str], meta: dict[str, str]) -> "Map":
+    def set_node(self, values: list[str], meta: dict[str, str]) -> "Graph":
         kind = values.pop(0)
         max_values = 3
         if len(values) != max_values:
             msg = f"expected {kind}: name x y, got: {values}"
-            raise MapError(msg)
+            raise GraphError(msg)
 
         name, sx, sy = values
         if name.find("-") != -1:
             msg = f"{kind} {name} name cannot contain '-'"
-            raise MapError(msg)
+            raise GraphError(msg)
 
         try:
             x, y = int(sx), int(sy)
         except ValueError as verr:
-            raise MapError(str(verr)) from verr
+            raise GraphError(str(verr)) from verr
 
         node = Node(kind, name, x, y, meta)
         if node.kind == Tokens["hub"]:
@@ -159,11 +137,11 @@ class Map:
 
         return self
 
-    def set_path(self, points: list[str], meta: dict[str, str]) -> "Map":
+    def set_path(self, points: list[str], meta: dict[str, str]) -> "Graph":
         kind = points.pop(0)
         if len(points) != 1:
             msg = f"expected {kind}: pointA-pointB ,got: {points}"
-            raise MapError(msg)
+            raise GraphError(msg)
         a, b = points[0].split("-")
         path = Path(a, b, meta)
         self.__paths.append(path)
@@ -186,12 +164,3 @@ class Map:
 
     def get_end(self) -> Node:
         return self.__end
-
-
-MAP_ATTR: dict[str, Callable[[Map, list[str], dict[str, str]], Map]] = {
-    Tokens["drones"]: Map.set_drone,
-    Tokens["start"]: Map.set_node,
-    Tokens["hub"]: Map.set_node,
-    Tokens["end"]: Map.set_node,
-    Tokens["connection"]: Map.set_path,
-}

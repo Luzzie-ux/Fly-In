@@ -2,7 +2,7 @@
 Semantics Module
 """
 
-from .symbols import META_KEYS, META_RULES, Map, Node, Path, Truemetadata
+from .symbols import Graph, Meta, Node, Path
 
 
 class SemanticalAnalysisError(Exception):
@@ -14,15 +14,15 @@ class SemanticalAnalysisError(Exception):
 
 
 class SemanticalAnalysis:
-    def __init__(self, maps: list[Map]) -> None:
+    def __init__(self, graphs: list[Graph]) -> None:
         try:
             msg = ""
-            for mapy in maps:
-                msg += f"On {mapy.get_name()} "
+            for graph in graphs:
+                msg += f"On {graph.get_name()} "
                 nodes = self.__check_nodes(
-                    [*mapy.get_nodes(), mapy.get_start(), mapy.get_end()]
+                    [graph.get_start(), *graph.get_nodes(), graph.get_end()]
                 )
-                self.__check_paths(nodes, paths=mapy.get_paths())
+                self.__check_paths(nodes, paths=graph.get_paths())
         except SemanticalAnalysisError as e:
             raise TypeError(msg + str(e)) from e
 
@@ -38,14 +38,15 @@ class SemanticalAnalysis:
 
     @staticmethod
     def __stos(key: str, value: str) -> str:
-        if key == META_KEYS[0] and value not in {"priority", "restricted"}:
+        if key == Meta.zone.name and value not in {"priority", "restricted"}:
             msg = f"expected priority or restricted, got: {value}"
             raise ValueError(msg)
         return value
 
     @staticmethod
     def __stoi(key: str, value: int) -> int:
-        if key in {META_KEYS[2], META_KEYS[3]} and int(value) < 0:
+        keys = {Meta.max_drones.name, Meta.max_link_capacity.name}
+        if key in keys and int(value) < 0:
             msg = f"expected positive integer, got: {value}"
             raise ValueError(msg)
         return value
@@ -55,10 +56,10 @@ class SemanticalAnalysis:
             return self.__stoi(key, value)
         return self.__stos(key, value)
 
-    def __check_meta(self, meta: dict[str, str]) -> Truemetadata:
-        d: Truemetadata = {}
+    def __check_meta(self, meta: dict[str, str]) -> dict[str, str | int]:
+        d: dict[str, str | int] = {}
         for key, raw_value in meta.items():
-            ctor = META_RULES[key]
+            ctor = Meta[key].value
             try:
                 if ctor is bool:
                     d[key] = self.__stob(raw_value)

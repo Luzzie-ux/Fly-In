@@ -7,9 +7,7 @@ from pathlib import Path
 from .checker import SemanticalAnalysis
 from .lexer import LexicalAnalysis
 from .parser import SyntaxAnalysis
-from .symbols import Filetokens, Map
-
-MIN = 2
+from .symbols import Graph
 
 
 class AnalyzisError(Exception):
@@ -21,23 +19,27 @@ class AnalyzisError(Exception):
 
 
 class Analyzer:
+    __lexer: LexicalAnalysis
+    __parser: SyntaxAnalysis
+    __checker: SemanticalAnalysis
+
     def __init__(self, argv: list[str]) -> None:
-        self.__maps: list[Map] = []
 
         try:
             self.__lexer = LexicalAnalysis(self.__default(argv))
             self.__parser = SyntaxAnalysis(self.files())
-            self.__checker = SemanticalAnalysis(self.maps())
+            self.__checker = SemanticalAnalysis(self.graphs())
         except (OSError, ValueError, TypeError, SyntaxError) as err:
             raise AnalyzisError(str(err)) from err
         print("Analysis complete")
 
     @staticmethod
     def __default(args: list[str]) -> Path:
-        if len(args) > MIN:
+        min_ = 2
+        if len(args) > min_:
             msg = "Only 1 argument is allowed, expected: file or folder"
             raise ValueError(msg)
-        if len(args) < MIN or not args[1].strip():
+        if len(args) < min_ or not args[1].strip():
             print("[Warnign]: No Arguments Given, loading Demo")
             for file in Path(__file__).parent.parent.glob("demo"):
                 return file
@@ -47,8 +49,8 @@ class Analyzer:
             raise ValueError(msg)
         return p
 
-    def files(self) -> Filetokens:
+    def files(self) -> list[tuple[str, dict[int, list[str]]]]:
         return self.__lexer.files()
 
-    def maps(self) -> list[Map]:
-        return self.__parser.maps()
+    def graphs(self) -> list[Graph]:
+        return self.__parser.graphs()

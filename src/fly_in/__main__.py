@@ -5,12 +5,12 @@ from fly_in import Analyzer, AnalyzisError, GameEngine, GameEngineError
 
 class Program:
     @staticmethod
-    def main() -> int:
+    def run() -> int:
         try:
-            maps = Analyzer(sys.argv).maps()
-            engine = GameEngine(maps)
-            for graph in engine.levels:
-                print(f"{graph!s}")
+            graphs = Analyzer(sys.argv).graphs()
+            levels = GameEngine(graphs).levels()
+            for level in levels:
+                print(f"{level!s}")
 
         except AnalyzisError as ae:
             print(str(ae), file=sys.stderr)
@@ -27,5 +27,5 @@ class Program:
 
 
 if __name__ == "__main__":
-    status = Program.main()
+    status = Program.run()
     sys.exit(status)

@@ -1,18 +1,18 @@
 """
-Graph Module
+GameMap Module
 """
 
-from fly_in.analyzer.symbols import Map, Node, Path
+from fly_in.analyzer.symbols import Graph, Node, Path
 
 from .zone import Colors, Zone
 
 
-class GraphError(Exception):
-    def __init__(self, msg: str = "Unknown GraphError") -> None:
+class GameMapError(Exception):
+    def __init__(self, msg: str = "Unknown GameMapError") -> None:
         super().__init__(msg)
 
 
-class Graph:
+class GameMap:
     name: str
     entities: int
     height: int
@@ -25,7 +25,7 @@ class Graph:
     end: Zone
     zonenames: dict[str, Zone]
 
-    def __init__(self, m: Map) -> None:
+    def __init__(self, m: Graph) -> None:
         self.name = m.get_name()
         self.entities = m.get_drones()
 
@@ -41,7 +41,7 @@ class Graph:
 
         self.height = max(ly) - ymin + 1
         self.width = max(lx) - xmin + 1
-        self.__attach(m, nodes)
+        self.__attach(m.get_start(), m.get_end(), nodes)
         self.__connect(self.zonenames, m.get_paths())
 
     def __str__(self) -> str:
@@ -54,7 +54,7 @@ class Graph:
             for row in self.layout
         )
 
-    def __attach(self, m: Map, nodes: list[Node]) -> None:
+    def __attach(self, start: Node, end: Node, nodes: list[Node]) -> None:
         self.points = set()
         self.matrix: list[list[int]] = [
             list(range(self.width)) for _ in
@@ -75,8 +75,8 @@ class Graph:
             self.points.add((col, row))
             names[node.name] = zone
 
-        self.start = names[m.get_start().name]
-        self.end = names[m.get_end().name]
+        self.start = names[start.name]
+        self.end = names[end.name]
         self.zonenames = names
 
     @staticmethod
@@ -84,7 +84,7 @@ class Graph:
         for path in paths:
             if not {path.A, path.B} <= names.keys():
                 msg = f"Connection references unknown hub: {path.A}-{path.B}"
-                raise GraphError(msg)
+                raise GameMapError(msg)
 
             cap = int(path.truemeta.get("max_link_capacity", 1))
             names[path.A].append(names[path.B], cap)
