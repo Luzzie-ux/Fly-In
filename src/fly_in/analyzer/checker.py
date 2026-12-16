@@ -18,11 +18,11 @@ class SemanticalAnalysis:
         try:
             msg = ""
             for graph in graphs:
-                msg += f"On {graph.get_name()} "
+                msg += f"On {graph.name()} "
                 nodes = self.__check_nodes(
-                    [graph.get_start(), *graph.get_nodes(), graph.get_end()]
+                    [graph.start(), *graph.nodes(), graph.end()]
                 )
-                self.__check_paths(nodes, paths=graph.get_paths())
+                self.__check_paths(nodes, paths=graph.paths())
         except SemanticalAnalysisError as e:
             raise TypeError(msg + str(e)) from e
 

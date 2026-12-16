@@ -21,15 +21,16 @@ class GameMap:
     oy: int
     points: set[tuple[int, int]]
     layout: list[list[Zone]]
+    matrix: list[list[int]]
     start: Zone
     end: Zone
     zonenames: dict[str, Zone]
 
     def __init__(self, m: Graph) -> None:
-        self.name = m.get_name()
-        self.entities = m.get_drones()
+        self.name = m.name()
+        self.entities = m.drones()
 
-        nodes = [m.get_start(), *m.get_nodes(), m.get_end()]
+        nodes = [m.start(), *m.nodes(), m.end()]
         lx = [node.x for node in nodes]
         ly = [node.y for node in nodes]
 
@@ -41,8 +42,8 @@ class GameMap:
 
         self.height = max(ly) - ymin + 1
         self.width = max(lx) - xmin + 1
-        self.__attach(m.get_start(), m.get_end(), nodes)
-        self.__connect(self.zonenames, m.get_paths())
+        self.__attach(m.start(), m.end(), nodes)
+        self.__connect(self.zonenames, m.paths())
 
     def __str__(self) -> str:
         cell_width = max(
@@ -70,7 +71,7 @@ class GameMap:
             col = node.x + self.ox
             row = (self.height - 1) - (node.y + self.oy)
 
-            zone = self.__to_zone(node, (col, row))
+            zone = self.to_zone(node, (col, row))
             self.layout[row][col] = zone
             self.points.add((col, row))
             names[node.name] = zone
@@ -91,15 +92,15 @@ class GameMap:
             names[path.B].append(names[path.A], cap)
 
     @staticmethod
-    def __to_zone(node: Node, xy: tuple[int, int]) -> Zone:
+    def to_zone(node: Node, xy: tuple[int, int]) -> Zone:
         limit = int(node.truemeta.get("max_drones", 1))
         cost_map: dict[str, float] = {
-                "normal": 10.0,
-                "restricted": 20.0,
-                "priority": 5.0,
+                "normal": 1.0,
+                "restricted": 2.0,
+                "priority": 0.5,
                 "blocked": 999.0
             }
-        cost = cost_map.get(str(node.truemeta.get("zone", "normal")), 10.0)
+        cost = cost_map.get(node.truemeta.get("zone", "normal"), 1.0)
         color_name = str(node.truemeta.get("color", "WHITE")).upper()
         color: Colors = getattr(Colors, color_name, Colors.WHITE)
         return Zone(node.name, (node.x, node.y), xy, cost, limit, color)

@@ -18,20 +18,6 @@ class Token(Enum):
     connection = "connection:"
 
 
-Tokens: dict[str, str] = {
-    "comment": "#",
-    "space": " ",
-    "endl": "\n",
-    "tab": "\t",
-    "drones": "nb_drones:",
-    "start": "start_hub:",
-    "hub": "hub:",
-    "end": "end_hub:",
-    "connection": "connection:",
-    "terminator": "\0",
-}
-
-
 class Meta(Enum):
     zone = str
     color = str
@@ -70,13 +56,16 @@ class GraphError(TypeError):
 
 
 class Graph:
+    __name: str
+    __drones: int
+    __nodes: list[Node]
+    __paths: list[Path]
+    __start: Node
+    __end: Node
+
     def __init__(self) -> None:
-        self.__name: str
         self.__nodes: list[Node] = []
         self.__paths: list[Path] = []
-        self.__start: Node
-        self.__end: Node
-        self.__drones: int
 
     def __str__(self) -> str:
         name = f"Graph {self.__name}:\n"
@@ -128,11 +117,11 @@ class Graph:
             raise GraphError(str(verr)) from verr
 
         node = Node(kind, name, x, y, meta)
-        if node.kind == Tokens["hub"]:
+        if node.kind == Token["hub"].value:
             self.__nodes.append(node)
-        elif node.kind == Tokens["start"]:
+        elif node.kind == Token["start"].value:
             self.__start = node
-        elif node.kind == Tokens["end"]:
+        elif node.kind == Token["end"].value:
             self.__end = node
 
         return self
@@ -147,20 +136,20 @@ class Graph:
         self.__paths.append(path)
         return self
 
-    def get_name(self) -> str:
+    def name(self) -> str:
         return self.__name
 
-    def get_nodes(self) -> list[Node]:
-        return self.__nodes
-
-    def get_paths(self) -> list[Path]:
-        return self.__paths
-
-    def get_drones(self) -> int:
+    def drones(self) -> int:
         return self.__drones
 
-    def get_start(self) -> Node:
+    def start(self) -> Node:
         return self.__start
 
-    def get_end(self) -> Node:
+    def nodes(self) -> list[Node]:
+        return self.__nodes
+
+    def end(self) -> Node:
         return self.__end
+
+    def paths(self) -> list[Path]:
+        return self.__paths
