@@ -21,7 +21,6 @@ class GameMap:
     oy: int
     points: set[tuple[int, int]]
     layout: list[list[Zone]]
-    matrix: list[list[int]]
     start: Zone
     end: Zone
     zonenames: dict[str, Zone]
@@ -29,20 +28,16 @@ class GameMap:
     def __init__(self, m: Graph) -> None:
         self.name = m.name()
         self.entities = m.drones()
+        self.ox, self.oy = m.offset()
+        self.height, self.width = m.height(), m.width()
 
-        nodes = [m.start(), *m.nodes(), m.end()]
-        lx = [node.x for node in nodes]
-        ly = [node.y for node in nodes]
+        self.points = set()
+        self.layout: list[list[Zone]] = [
+            [Zone.empty((col, row)) for col in range(m.width())]
+            for row in range(m.height())
+        ]
 
-        ymin = min(ly)
-        xmin = min(lx)
-
-        self.ox = -xmin
-        self.oy = -ymin
-
-        self.height = max(ly) - ymin + 1
-        self.width = max(lx) - xmin + 1
-        self.__attach(m.start(), m.end(), nodes)
+        self.__attach([m.start(), *m.nodes(), m.end()])
         self.__connect(self.zonenames, m.paths())
 
     def __str__(self) -> str:
@@ -55,29 +50,22 @@ class GameMap:
             for row in self.layout
         )
 
-    def __attach(self, start: Node, end: Node, nodes: list[Node]) -> None:
-        self.points = set()
-        self.matrix: list[list[int]] = [
-            list(range(self.width)) for _ in
-            range(self.height)
-        ]
-        self.layout: list[list[Zone]] = [
-            [Zone.empty((col, row)) for col in range(self.width)]
-            for row in range(self.height)
-        ]
+    def __len__(self) -> int:
+        return len(self.zonenames.values())
 
+    def __attach(self, nodes: list[Node]) -> None:
         names: dict[str, Zone] = {}
         for node in nodes:
             col = node.x + self.ox
             row = (self.height - 1) - (node.y + self.oy)
 
-            zone = self.to_zone(node, (col, row))
+            zone = self.to_zone(node, (col, row), self.entities)
             self.layout[row][col] = zone
             self.points.add((col, row))
             names[node.name] = zone
 
-        self.start = names[start.name]
-        self.end = names[end.name]
+        self.start = names[nodes[0].name]
+        self.end = names[nodes[-1].name]
         self.zonenames = names
 
     @staticmethod
@@ -92,13 +80,13 @@ class GameMap:
             names[path.B].append(names[path.A], cap)
 
     @staticmethod
-    def to_zone(node: Node, xy: tuple[int, int]) -> Zone:
-        limit = int(node.truemeta.get("max_drones", 1))
+    def to_zone(node: Node, xy: tuple[int, int], cap: int) -> Zone:
+        limit = int(node.truemeta.get("max_drones", cap))
         cost_map: dict[str, float] = {
                 "normal": 1.0,
                 "restricted": 2.0,
                 "priority": 0.5,
-                "blocked": 999.0
+                "blocked": float("inf")
             }
         cost = cost_map.get(node.truemeta.get("zone", "normal"), 1.0)
         color_name = str(node.truemeta.get("color", "WHITE")).upper()

@@ -62,6 +62,8 @@ class Graph:
     __paths: list[Path]
     __start: Node
     __end: Node
+    __height: int
+    __width: int
 
     def __init__(self) -> None:
         self.__nodes: list[Node] = []
@@ -74,6 +76,14 @@ class Graph:
         paths = "\n".join([f"{path!s}" for path in self.__paths])
         end = f"ends in {self.__end!s}\n"
         return f"{name}{start}{nodes}{end}And its paths are:\n{paths}"
+
+    def offset(self) -> tuple[int, int]:
+        nodes = [self.start(), *self.nodes(), self.end()]
+        lx, ly = [node.x for node in nodes], [node.y for node in nodes]
+        self.__height = max(ly) - min(ly) + 1
+        self.__width = max(lx) - min(lx) + 1
+
+        return (-min(lx), -min(ly))
 
     def set_name(self, name: str) -> "Graph":
         self.__name = name
@@ -153,3 +163,9 @@ class Graph:
 
     def paths(self) -> list[Path]:
         return self.__paths
+
+    def height(self) -> int:
+        return self.__height
+
+    def width(self) -> int:
+        return self.__width
