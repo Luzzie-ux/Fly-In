@@ -31,23 +31,20 @@ class Zone:
     name: str
     origin: tuple[int, int]
     cords: tuple[int, int]
-    cost: float = 1.0
-    limit: int = 1
+    cost: float
+    capacity: int
+
+    occupancy: int = 0
     color: Colors = Colors.WHITE
-    prev: "Zone | None" = None
     edges: list[tuple["Zone", int]] = field(default_factory=list)
-    occupied: bool = False
 
     @classmethod
     def empty(cls, cords: tuple[int, int]) -> "Zone":
-        return cls("*", cords, cords, float("inf"), 0, Colors.BLACK)
+        args = ("*", cords, cords, float("inf"), 0, 0, Colors.BLACK)
+        return cls(*args)
 
     def append(self, target: "Zone", cap: int = 1) -> "Zone":
         self.edges.append((target, cap))
-        return self
-
-    def prepend(self, target: "Zone") -> "Zone":
-        self.prev = target
         return self
 
     # function operators
