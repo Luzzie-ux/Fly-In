@@ -1,6 +1,7 @@
 """
 LexicalAnalysis Module
 """
+from string import whitespace
 
 from collections import Counter
 from pathlib import Path
@@ -24,12 +25,6 @@ class LexicalAnalysis:
     __spaces: tuple[str, str, str, str]
 
     def __init__(self, path: Path) -> None:
-        self.__spaces = (
-            Token["space"].value,
-            Token["tab"].value,
-            Token["endl"].value,
-            Token["comment"].value,
-        )
         self.__rules = {
             Token["drones"].value: (1, 1),
             Token["start"].value: (1, 1),
@@ -47,11 +42,12 @@ class LexicalAnalysis:
             return [root]
         return [p for p in root.rglob("*.txt") if p.is_file()]
 
-    def __read(self, file: TextIO) -> dict[int, list[str]]:
+    @staticmethod
+    def __read(file: TextIO) -> dict[int, list[str]]:
         contents: dict[int, list[str]] = {}
 
         for index, line in enumerate(file.readlines()):
-            if line.startswith(self.__spaces):
+            if line.startswith((whitespace, "#")):
                 continue
             s = findall(r"\[[^\]]*\]|\S+", line)
             kind = s.pop(0)

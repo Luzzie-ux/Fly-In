@@ -1,29 +1,41 @@
 """
 Symbols Module
 """
-
-from dataclasses import dataclass, field
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass, field, fields
 from enum import Enum
+from string import whitespace
 
 
 class Token(Enum):
     comment = "#"
-    space = " "
-    endl = "\n"
-    tab = "\t"
+    white = whitespace
     drones = "nb_drones:"
     start = "start_hub:"
     hub = "hub:"
     end = "end_hub:"
     connection = "connection:"
+    metadata = "[]"
 
 
-class Meta(Enum):
-    zone = str
-    color = str
-    max_drones = int
-    max_link_capacity = int
-    meta = bool
+@dataclass(frozen=False)
+class Meta(Mapping[str, type]):
+    zone: type[str] = str
+    color: type[str] = str
+    max_drones: type[int] = int
+    max_link_capacity: type[int] = int
+    meta: type[bool] = bool
+
+    def __getitem__(self, key: str) -> type:
+        if key not in self.__dataclass_fields__:
+            raise KeyError(key)
+        return getattr(self, key)
+
+    def __iter__(self) -> Iterator[str]:
+        return (f.name for f in fields(self))
+
+    def __len__(self) -> int:
+        return len(fields(self))
 
 
 @dataclass(frozen=True)

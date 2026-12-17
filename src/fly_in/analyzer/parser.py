@@ -43,7 +43,7 @@ class SyntaxAnalysis:
             raise ValueError(msg)
 
         meta: dict[str, str] = {}
-        meta_keys = [m.name for m in Meta]
+        meta_keys = list(Meta().keys())
         for pair in s[1:-1].split(" "):
             key, value = pair.split("=")
             if key in meta:

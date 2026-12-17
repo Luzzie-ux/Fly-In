@@ -95,6 +95,7 @@ ignore = [
     "DOC",
     "CPY",
     "COM812",
+    "PLW0717"
 ]
 
 fixable = ["ALL"]
