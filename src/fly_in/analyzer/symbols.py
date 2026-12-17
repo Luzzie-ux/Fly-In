@@ -4,12 +4,14 @@ Symbols Module
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field, fields
 from enum import Enum
-from string import whitespace
 
 
 class Token(Enum):
+    space = ""
+    endl = "\n"
+    tab = "\t"
+    ret = "\r"
     comment = "#"
-    white = whitespace
     drones = "nb_drones:"
     start = "start_hub:"
     hub = "hub:"
