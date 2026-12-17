@@ -51,7 +51,7 @@ class SemanticalAnalysis:
         return bools_[value]
 
     def to_meta(self, token: dict[str, str]) -> dict[str, str | int | bool]:
-        if token.keys() not in self.__meta:
+        if not set(token) <= set(self.__meta):
             raise SemanticalAnalysisError
 
         meta: dict[str, str | int | bool] = {}
@@ -59,6 +59,7 @@ class SemanticalAnalysis:
             types = Meta()[key]
             if key == "color":
                 meta[key] = raw
+                continue
             try:
                 if key == "zone":
                     meta[key] = self.zonetype(raw)

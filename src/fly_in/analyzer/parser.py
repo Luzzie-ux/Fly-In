@@ -36,6 +36,9 @@ class SyntaxAnalysis:
 
     @staticmethod
     def __convert(s: str) -> dict[str, str]:
+        if s == "[]":
+            return {}
+
         pair_ = r"[^\s=\[\]]+=[^\s=\[\]]+"
         meta_ = rf"\[{pair_}(?: {pair_})*\]"
         if fullmatch(meta_, s) is None:
