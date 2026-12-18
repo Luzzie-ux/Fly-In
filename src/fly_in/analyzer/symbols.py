@@ -28,7 +28,6 @@ class Meta(Mapping[str, type]):
     color: type[str] = str
     max_drones: type[int] = int
     max_link_capacity: type[int] = int
-    meta: type[bool] = bool
 
     def __getitem__(self, key: str) -> type:
         if key not in self.__dataclass_fields__:
@@ -80,12 +79,14 @@ class Graph:
     __end: Node
     __height: int
     __width: int
+    __record: dict[str, object]
+    __types: dict[str, type | UnionType]
 
     def __init__(self) -> None:
         self.__nodes: list[Node] = []
         self.__paths: list[Path] = []
 
-        self.__record: dict[str, object] = {
+        self.__record = {
             "name": "",
             "drones": 0,
             "nodes": [],
@@ -95,7 +96,8 @@ class Graph:
             "height": 0,
             "width": 0,
         }
-        self.__types: dict[str, type | UnionType] = {
+
+        self.__types = {
             "name": str,
             "drones": int,
             "nodes": list[Node],
@@ -157,7 +159,7 @@ class Graph:
     @overload
     def __setitem__(self, key: Literal["paths"], value: list[Path]) -> None: ...
     @overload
-    def __setitem__(self, key: Literal["start", "end"], value: Node | None) -> None: ...
+    def __setitem__(self, key: Literal["start", "end"], value: Node) -> None: ...
     @overload
     def __setitem__(self, key: str, value: object) -> None: ...
 
@@ -180,6 +182,7 @@ class Graph:
 
         if not isinstance(value, type_):
             raise TypeError(msg)
+
         self.__record[key] = value
 
     @overload
@@ -191,7 +194,7 @@ class Graph:
     @overload
     def set(self, key: Literal["paths"], value: list[Path]) -> "Graph": ...
     @overload
-    def set(self, key: Literal["start", "end"], value: Node | None) -> "Graph": ...
+    def set(self, key: Literal["start", "end"], value: Node) -> "Graph": ...
     @overload
     def set(self, key: str, value: object) -> "Graph": ...
 
@@ -199,11 +202,26 @@ class Graph:
         self[key] = value
         return self
 
+    def add_node(self, value: Node) -> "Graph":
+        self["nodes"].append(value)
+        if value.kind == Token.start.value:
+            self["start"] = value
+        if value.kind == Token.end.value:
+            self["end"] = value
+        return self
+
+    def add_path(self, value: Path) -> "Graph":
+        self["paths"].append(value)
+        return self
+
     def offset(self) -> tuple[int, int]:
         nodes = [self.start(), *self.nodes(), self.end()]
         lx, ly = [node.x for node in nodes], [node.y for node in nodes]
         self.__height = max(ly) - min(ly) + 1
         self.__width = max(lx) - min(lx) + 1
+
+        self["height"] = self.__height
+        self["width"] = self.__width
 
         return (-min(lx), -min(ly))
 
