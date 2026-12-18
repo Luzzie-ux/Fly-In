@@ -1,11 +1,11 @@
 """
 Symbols Module
 """
-from typing import get_origin, get_args, Literal, overload
-from types import UnionType
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, fields
 from enum import Enum
+from types import UnionType
+from typing import Literal, get_args, get_origin, overload
 
 
 class Token(Enum):
@@ -98,15 +98,20 @@ class Graph:
     # get
     @overload
     def __getitem__(self, key: Literal["name"]) -> str: ...
+
     @overload
     def __getitem__(
             self, key: Literal["drones", "height", "width"]) -> int: ...
+
     @overload
     def __getitem__(self, key: Literal["nodes"]) -> list[Node]: ...
+
     @overload
     def __getitem__(self, key: Literal["paths"]) -> list[Path]: ...
+
     @overload
     def __getitem__(self, key: Literal["start", "end"]) -> Node | None: ...
+
     @overload
     def __getitem__(self, key: str) -> object: ...
 
@@ -115,14 +120,19 @@ class Graph:
 
     @overload
     def get(self, key: Literal["name"]) -> str: ...
+
     @overload
     def get(self, key: Literal["drones", "height", "width"]) -> int: ...
+
     @overload
     def get(self, key: Literal["nodes"]) -> list[Node]: ...
+
     @overload
     def get(self, key: Literal["paths"]) -> list[Path]: ...
+
     @overload
     def get(self, key: Literal["start", "end"]) -> Node | None: ...
+
     @overload
     def get(self, key: str) -> object: ...
 
@@ -132,18 +142,23 @@ class Graph:
     # set
     @overload
     def __setitem__(self, key: Literal["name"], value: str) -> None: ...
+
     @overload
     def __setitem__(self, key: Literal["drones", "height", "width"],
                     value: int) -> None: ...
+
     @overload
     def __setitem__(
             self, key: Literal["nodes"], value: list[Node]) -> None: ...
+
     @overload
     def __setitem__(
             self, key: Literal["paths"], value: list[Path]) -> None: ...
+
     @overload
     def __setitem__(
             self, key: Literal["start", "end"], value: Node) -> None: ...
+
     @overload
     def __setitem__(self, key: str, value: object) -> None: ...
 
@@ -160,8 +175,10 @@ class Graph:
 
         if origin is list:
             (item_type,) = get_args(type_)
-            if (not isinstance(value, list) or
-                not all(isinstance(x, item_type) for x in value)):
+            if (
+                not isinstance(value, list) or
+                not all(isinstance(x, item_type) for x in value)
+            ):
                 raise TypeError(msg)
 
         if not isinstance(value, type_):
@@ -171,17 +188,20 @@ class Graph:
 
     @overload
     def set(self, key: Literal["name"], value: str) -> "Graph": ...
+
     @overload
-    def set(
-        self,
-        key: Literal["drones", "height", "width"],
-        value: int) -> "Graph": ...
+    def set(self, key: Literal["drones", "height", "width"],
+            value: int) -> "Graph": ...
+
     @overload
     def set(self, key: Literal["nodes"], value: list[Node]) -> "Graph": ...
+
     @overload
     def set(self, key: Literal["paths"], value: list[Path]) -> "Graph": ...
+
     @overload
     def set(self, key: Literal["start", "end"], value: Node) -> "Graph": ...
+
     @overload
     def set(self, key: str, value: object) -> "Graph": ...
 

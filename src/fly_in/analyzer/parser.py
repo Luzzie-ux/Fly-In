@@ -4,7 +4,7 @@ SyntaxAnalysis Module
 
 from re import fullmatch
 
-from .symbols import Graph, Meta, Token, Node, Path
+from .symbols import Graph, Meta, Node, Path, Token
 
 
 class SyntaxAnalysisError(Exception):
@@ -41,11 +41,11 @@ class SyntaxAnalysis:
             if kind == Token.drones.value and isinstance(middle, str):
                 graph[kind] = int(middle)
             if kind in {Token.start.value, Token.hub.value, Token.end.value}:
-                graph.add_node(self.to_node(middle, meta))
+                graph.add_node(self.to_node(kind, middle, meta))
             if kind == Token.connection.value:
                 graph.add_path(self.to_path(middle, meta))
         except (KeyError, TypeError, ValueError) as e:
-            msg = f"in line no.{index}"
+            msg = f"in line no.{index} "
             raise SyntaxAnalysisError(msg + str(e)) from e
 
     @staticmethod
@@ -107,13 +107,13 @@ class SyntaxAnalysis:
         return meta
 
     @staticmethod
-    def to_node(raw: list[str], meta: dict[str, str | int]) -> Node:
-        max_ = 4
+    def to_node(kind: str, raw: list[str], meta: dict[str, str | int]) -> Node:
+        max_ = 3
         if len(raw) != max_:
             msg = f"expected <hub>: name x y, got: {raw}"
             raise ValueError(msg)
 
-        kind, name, sx, sy = raw
+        name, sx, sy = raw
         if name.find("-") != -1:
             msg = f"{kind} {name} name cannot contain '-'"
             raise ValueError(msg)
@@ -123,11 +123,11 @@ class SyntaxAnalysis:
 
     @staticmethod
     def to_path(raw: list[str], meta: dict[str, str | int]) -> Path:
-        max_ = 2
+        max_ = 1
         if len(raw) != max_:
             msg = f"expected connection: pointA-pointB, got: {raw}"
             raise ValueError(msg)
-        a, b = raw[1].split("-")
+        a, b = raw[0].split("-")
         return Path(a, b, meta)
 
     def graphs(self) -> list[Graph]:

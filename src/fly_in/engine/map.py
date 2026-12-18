@@ -20,16 +20,16 @@ class GameMap:
     __graph: Graph
 
     def __init__(self, graph: Graph) -> None:
-        self.name = graph.name()
-        self.entities = graph.drones()
+        self.name = graph["name"]
+        self.entities = graph["drones"]
 
         offset = graph.offset()
         self.layout: list[list[Zone]] = [
-            [Zone.empty((col, row)) for col in range(graph.width())]
-            for row in range(graph.height())
+            [Zone.empty((col, row)) for col in range(graph["width"])]
+            for row in range(graph["height"])
         ]
         self.__attach(graph, offset)
-        self.__connect(self.zonenames, graph.paths())
+        self.__connect(self.zonenames, graph["paths"])
 
         self.__graph = graph
 
@@ -47,9 +47,9 @@ class GameMap:
         ox, oy = offset
         self.zonenames: dict[str, Zone] = {}
 
-        for node in [graph.start(), *graph.nodes(), graph.end()]:
+        for node in graph["nodes"]:
             col = node.x + ox
-            row = (graph.height() - 1) - (node.y + oy)
+            row = (graph["height"] - 1) - (node.y + oy)
 
             zone = self.to_zone(node, (col, row), self.entities)
             self.layout[row][col] = zone
@@ -62,7 +62,7 @@ class GameMap:
                 msg = f"Connection references unknown hub: {path.A}-{path.B}"
                 raise GameMapError(msg)
 
-            cap = int(path.truemeta.get("max_link_capacity", 1))
+            cap = int(path.meta.get("max_link_capacity", 1))
             names[path.A].append(names[path.B], cap)
             names[path.B].append(names[path.A], cap)
 
@@ -75,10 +75,10 @@ class GameMap:
                 "blocked": float("inf")
             }
 
-        cost = cost_map.get(node.truemeta.get("zone", "normal"), 1.0)
-        color_name = str(node.truemeta.get("color", "WHITE")).upper()
+        cost = cost_map.get(node.meta.get("zone", "normal"), 1.0)
+        color_name = str(node.meta.get("color", "WHITE")).upper()
         color: Colors = getattr(Colors, color_name, Colors.WHITE)
-        limit = int(node.truemeta.get("max_drones", cap))
+        limit = int(node.meta.get("max_drones", cap))
 
         return Zone(
             name=node.name,

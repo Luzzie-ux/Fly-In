@@ -53,8 +53,10 @@ class Analyzer:
             names = {node.name for node in graph["nodes"]}
             for i, path in enumerate(graph["paths"]):
                 if path.A not in names or path.B not in names:
-                    m = (f"in the {i}th connection, {path.A} or {path.B}"
-                    " is not defined in any previous zone")
+                    m = (
+                        f"in the {i}th connection, {path.A} or {path.B} "
+                        "is not defined in any previous zone"
+                    )
                     raise TypeError(msg + m)
 
     def files(self) -> list[tuple[str, dict[int, list[str]]]]:
