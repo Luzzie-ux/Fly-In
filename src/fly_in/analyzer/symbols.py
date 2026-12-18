@@ -1,6 +1,8 @@
 """
 Symbols Module
 """
+from typing import get_origin, get_args, Literal, overload
+from types import UnionType
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field, fields
 from enum import Enum
@@ -83,6 +85,27 @@ class Graph:
         self.__nodes: list[Node] = []
         self.__paths: list[Path] = []
 
+        self.__record: dict[str, object] = {
+            "name": "",
+            "drones": 0,
+            "nodes": [],
+            "paths": [],
+            "start": None,
+            "end": None,
+            "height": 0,
+            "width": 0,
+        }
+        self.__types: dict[str, type | UnionType] = {
+            "name": str,
+            "drones": int,
+            "nodes": list[Node],
+            "paths": list[Path],
+            "start": Node | None,
+            "end": Node | None,
+            "height": int,
+            "width": int
+        }
+
     def __str__(self) -> str:
         name = f"Graph {self.__name}:\n"
         start = f"begins in {self.__start!s}\n"
@@ -90,6 +113,91 @@ class Graph:
         paths = "\n".join([f"{path!s}" for path in self.__paths])
         end = f"ends in {self.__end!s}\n"
         return f"{name}{start}{nodes}{end}And its paths are:\n{paths}"
+
+    # get
+    @overload
+    def __getitem__(self, key: Literal["name"]) -> str: ...
+    @overload
+    def __getitem__(self, key: Literal["drones", "height", "width"]) -> int: ...
+    @overload
+    def __getitem__(self, key: Literal["nodes"]) -> list[Node]: ...
+    @overload
+    def __getitem__(self, key: Literal["paths"]) -> list[Path]: ...
+    @overload
+    def __getitem__(self, key: Literal["start", "end"]) -> Node | None: ...
+    @overload
+    def __getitem__(self, key: str) -> object: ...
+
+    def __getitem__(self, key: str) -> object:
+        return self.__record[key]
+
+    @overload
+    def get(self, key: Literal["name"]) -> str: ...
+    @overload
+    def get(self, key: Literal["drones", "height", "width"]) -> int: ...
+    @overload
+    def get(self, key: Literal["nodes"]) -> list[Node]: ...
+    @overload
+    def get(self, key: Literal["paths"]) -> list[Path]: ...
+    @overload
+    def get(self, key: Literal["start", "end"]) -> Node | None: ...
+    @overload
+    def get(self, key: str) -> object: ...
+
+    def get(self, key: str) -> object:
+        return self[key]
+
+    # set
+    @overload
+    def __setitem__(self, key: Literal["name"], value: str) -> None: ...
+    @overload
+    def __setitem__(self, key: Literal["drones", "height", "width"], value: int) -> None: ...
+    @overload
+    def __setitem__(self, key: Literal["nodes"], value: list[Node]) -> None: ...
+    @overload
+    def __setitem__(self, key: Literal["paths"], value: list[Path]) -> None: ...
+    @overload
+    def __setitem__(self, key: Literal["start", "end"], value: Node | None) -> None: ...
+    @overload
+    def __setitem__(self, key: str, value: object) -> None: ...
+
+    def __setitem__(self, key: str, value: object) -> None:
+        if key not in self.__record or key not in self.__types:
+            msg = f"Attribute {key} doesnt exist in {self.__class__.__name__}"
+            raise KeyError(msg)
+        type_ = self.__types[key]
+        origin = get_origin(type_)
+        msg = (
+            f"Attribute {key}, expected a value of"
+            f" type {type_} but got: {type(value)}"
+        )
+
+        if origin is list:
+            (item_type,) = get_args(type_)
+            if (not isinstance(value, list) or
+                not all(isinstance(x, item_type) for x in value)):
+                raise TypeError(msg)
+
+        if not isinstance(value, type_):
+            raise TypeError(msg)
+        self.__record[key] = value
+
+    @overload
+    def set(self, key: Literal["name"], value: str) -> "Graph": ...
+    @overload
+    def set(self, key: Literal["drones", "height", "width"], value: int) -> "Graph": ...
+    @overload
+    def set(self, key: Literal["nodes"], value: list[Node]) -> "Graph": ...
+    @overload
+    def set(self, key: Literal["paths"], value: list[Path]) -> "Graph": ...
+    @overload
+    def set(self, key: Literal["start", "end"], value: Node | None) -> "Graph": ...
+    @overload
+    def set(self, key: str, value: object) -> "Graph": ...
+
+    def set(self, key: str, value: object) -> "Graph":
+        self[key] = value
+        return self
 
     def offset(self) -> tuple[int, int]:
         nodes = [self.start(), *self.nodes(), self.end()]
