@@ -4,7 +4,6 @@ Analyser Module
 
 from pathlib import Path
 
-from .checker import SemanticalAnalysis
 from .lexer import LexicalAnalysis
 from .parser import SyntaxAnalysis
 from .symbols import Graph
@@ -21,14 +20,12 @@ class AnalyzisError(Exception):
 class Analyzer:
     __lexer: LexicalAnalysis
     __parser: SyntaxAnalysis
-    __checker: SemanticalAnalysis
 
     def __init__(self, argv: list[str]) -> None:
-
         try:
             self.__lexer = LexicalAnalysis(self.__default(argv))
             self.__parser = SyntaxAnalysis(self.files())
-            self.__checker = SemanticalAnalysis(self.graphs())
+            self.__checker(self.graphs())
         except (OSError, ValueError, TypeError, SyntaxError) as err:
             raise AnalyzisError(str(err)) from err
         print("Analysis complete")
@@ -48,6 +45,17 @@ class Analyzer:
             msg = "Empty file found"
             raise ValueError(msg)
         return p
+
+    @staticmethod
+    def __checker(graphs: list[Graph]) -> None:
+        for graph in graphs:
+            msg = f"On {graph['name']} "
+            names = {node.name for node in graph["nodes"]}
+            for i, path in enumerate(graph["paths"]):
+                if path.A not in names or path.B not in names:
+                    m = (f"in the {i}th connection, {path.A} or {path.B}"
+                    " is not defined in any previous zone")
+                    raise TypeError(msg + m)
 
     def files(self) -> list[tuple[str, dict[int, list[str]]]]:
         return self.__lexer.files()
