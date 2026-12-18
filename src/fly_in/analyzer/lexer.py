@@ -30,8 +30,8 @@ class LexicalAnalysis:
             Token["drones"].value: (1, 1),
             Token["start"].value: (1, 1),
             Token["end"].value: (1, 1),
-            Token["hub"].value: (1, None),
-            Token["connection"].value: (2, None),
+            Token["hub"].value: (0, None),
+            Token["connection"].value: (0, None),
         }
 
         for path in self.__paths:

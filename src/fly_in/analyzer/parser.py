@@ -38,8 +38,8 @@ class SyntaxAnalysis:
         kind, *middle, raw = line
         try:
             meta = self.to_meta(raw)
-            if kind == Token.drones.value and isinstance(middle, str):
-                graph[kind] = int(middle)
+            if kind == Token.drones.value:
+                graph["drones"] = self.to_drones(middle)
             if kind in {Token.start.value, Token.hub.value, Token.end.value}:
                 graph.add_node(self.to_node(kind, middle, meta))
             if kind == Token.connection.value:
@@ -105,6 +105,17 @@ class SyntaxAnalysis:
                 msg = f"no defined metadata for {key}={value}"
                 raise ValueError(msg)
         return meta
+
+    @staticmethod
+    def to_drones(raw: list[str]) -> int:
+        if len(raw) != 1:
+            msg = f"expected 'nb_drones: value', got: {raw}"
+            raise ValueError(msg)
+        n = int(raw[-1])
+        if n < 0:
+            msg = "not enough drones"
+            raise ValueError(msg)
+        return n
 
     @staticmethod
     def to_node(kind: str, raw: list[str], meta: dict[str, str | int]) -> Node:
