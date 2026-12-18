@@ -3,12 +3,8 @@ SyntaxAnalysis Module
 """
 
 from re import fullmatch
-from typing import TYPE_CHECKING
 
 from .symbols import Graph, Meta, Token, Node, Path
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
 
 
 class SyntaxAnalysisError(Exception):
@@ -27,8 +23,7 @@ class SyntaxAnalysis:
             graph = Graph().set("name", name)
             try:
                 for key, value in content.items():
-                    # self.dispatch(graph, (key, value))
-                    self.__dispatch(graph, key, value)
+                    self.dispatch(graph, (key, value))
             except SyntaxAnalysisError as perr:
                 raise SyntaxError(f"On {name} " + str(perr)) from perr
             self.__graphs.append(graph)
@@ -43,34 +38,35 @@ class SyntaxAnalysis:
         kind, *middle, raw = line
         try:
             meta = self.to_meta(raw)
-            m = self.__convert(raw)
             if kind == Token.drones.value and isinstance(middle, str):
                 graph[kind] = int(middle)
             if kind in {Token.start.value, Token.hub.value, Token.end.value}:
-                graph.add_node(self.to_node(middle, m))
+                graph.add_node(self.to_node(middle, meta))
             if kind == Token.connection.value:
-                graph.add_path(self.to_path(middle, m))
+                graph.add_path(self.to_path(middle, meta))
         except (KeyError, TypeError, ValueError) as e:
             msg = f"in line no.{index}"
             raise SyntaxAnalysisError(msg + str(e)) from e
 
     @staticmethod
-    def __convert(s: str) -> dict[str, str]:
-        if s == "[]":
-            return {}
-
+    def __check(string: str) -> None:
         pair_ = r"[^\s=\[\]]+=[^\s=\[\]]+"
         meta_ = rf"\[{pair_}(?: {pair_})*\]"
-        if fullmatch(meta_, s) is None:
-            msg = f"expected [key=value ...], got: {s}"
+        if fullmatch(meta_, string) is None:
+            msg = f"expected [key=value ...], got: {string}"
             raise ValueError(msg)
 
+    def __convert(self, string: str) -> dict[str, str]:
+        if string == "[]":
+            return {}
+
+        self.__check(string)
         meta: dict[str, str] = {}
         meta_keys = list(Meta().keys())
-        for pair in s[1:-1].split(" "):
+        for pair in string[1:-1].split(" "):
             key, value = pair.split("=")
             if key in meta:
-                msg = f"duplicate metadata key '{key}' in: {s}"
+                msg = f"duplicate metadata key '{key}' in: {string}"
                 raise ValueError(msg)
             if key not in meta_keys:
                 msg = f"unexpected metadata key {key}, expected: {meta_keys!s}"
@@ -78,54 +74,46 @@ class SyntaxAnalysis:
             meta[key] = value
         return meta
 
-    def to_meta(self, string: str) -> dict[str, str | int]:
-        if string == "[]":
-            return {}
-
-        pair_ = r"[^\s=\[\]]+=[^\s=\[\]]+"
-        meta_ = rf"\[{pair_}(?: {pair_})*\]"
-        if fullmatch(meta_, string) is None:
-            msg = f"expected [key=value ...], got: {string}"
+    @staticmethod
+    def __types(value: str) -> str:
+        zones = {"priority", "normal", "restricted", "blocked"}
+        if value not in zones:
+            msg = f"expected {zones}, got {value}"
             raise ValueError(msg)
+        return value
 
-        raw: dict[str, str] = {}
-        keys = list(Meta().keys())
-        for pair in string[1:-1].split(" "):
-            key, value = pair.split("=")
-            if key in raw:
-                msg = f"duplicate {key} found in {string}"
-                raise ValueError(msg)
-            if key not in keys:
-                msg = f"Unknown key={key}, expected: {keys!s}"
-                raise ValueError(msg)
-            raw[key] = value
-
+    def to_meta(self, string: str) -> dict[str, str | int]:
+        raw = self.__convert(string)
         unknown = raw.keys() - Meta().keys()
         if unknown:
-            raise ValueError
-
-        return {key: self.trans(key, value) for key, value in raw.items()}
-
-    @staticmethod
-    def trans(key: str, value: str) -> str | int:
-        if key == "color":
-            return value
-        if key == "zone":
-            return value
-        if key in "max_drones":
-            return int(value)
-        msg = f"no conversion defined for metadata key '{key}'"
-        raise ValueError(msg)
-
-    @staticmethod
-    def to_node(raw: list[str], meta: dict[str, str]) -> Node:
-        kind = raw.pop(0)
-        max_values = 3
-        if len(raw) != max_values:
-            msg = f"expected {kind}: name x y, got: {raw}"
+            msg = f"got unknown metadata {unknown}"
             raise ValueError(msg)
 
-        name, sx, sy = raw
+        meta: dict[str, str | int] = {}
+        for key, value in raw.items():
+            if key == "color":
+                meta[key] = value
+            elif key == "zone":
+                meta[key] = self.__types(value)
+            elif key in {"max_drones", "max_link_capacity"}:
+                n = int(value)
+                if n < 0:
+                    msg = f"Invalid int value ({n}) for {key}"
+                    raise ValueError(msg)
+                meta[key] = n
+            else:
+                msg = f"no defined metadata for {key}={value}"
+                raise ValueError(msg)
+        return meta
+
+    @staticmethod
+    def to_node(raw: list[str], meta: dict[str, str | int]) -> Node:
+        max_ = 4
+        if len(raw) != max_:
+            msg = f"expected <hub>: name x y, got: {raw}"
+            raise ValueError(msg)
+
+        kind, name, sx, sy = raw
         if name.find("-") != -1:
             msg = f"{kind} {name} name cannot contain '-'"
             raise ValueError(msg)
@@ -134,44 +122,13 @@ class SyntaxAnalysis:
         return Node(kind, name, x, y, meta)
 
     @staticmethod
-    def to_path(raw: list[str], meta: dict[str, str]) -> Path:
-        kind = raw.pop(0)
-        if len(raw) != 1:
-            msg = f"expected {kind}: pointA-pointB ,got: {raw}"
+    def to_path(raw: list[str], meta: dict[str, str | int]) -> Path:
+        max_ = 2
+        if len(raw) != max_:
+            msg = f"expected connection: pointA-pointB, got: {raw}"
             raise ValueError(msg)
-        a, b = raw[0].split("-")
+        a, b = raw[1].split("-")
         return Path(a, b, meta)
-
-    @staticmethod
-    def __dispatch(graph: Graph, index: int, line: list[str]) -> None:
-        lineno = f"in line no.{index} "
-        newl = line
-        kind, metadata = newl.pop(0), newl.pop(-1)
-
-        gattr: dict[str, Callable[
-            [Graph, list[str], dict[str, str]], Graph]
-        ] = {
-            Token["drones"].value: Graph.set_drone,
-            Token["start"].value: Graph.set_node,
-            Token["hub"].value: Graph.set_node,
-            Token["end"].value: Graph.set_node,
-            Token["connection"].value: Graph.set_path,
-        }
-
-        if not newl:
-            msg = f"expected more values, got: {line}"
-            raise SyntaxAnalysisError(lineno + msg)
-        newl.insert(0, kind)
-
-        try:
-            meta = SyntaxAnalysis.__convert(metadata)
-            for attr, fn in gattr.items():
-                if kind == attr:
-                    fn(graph, newl, meta)
-                    break
-
-        except (TypeError, ValueError) as merr:
-            raise SyntaxAnalysisError(lineno + str(merr)) from merr
 
     def graphs(self) -> list[Graph]:
         return self.__graphs
