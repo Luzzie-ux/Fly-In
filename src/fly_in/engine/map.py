@@ -2,7 +2,7 @@
 GameMap Module
 """
 
-from fly_in.analyzer.symbols import Graph, Node, Path
+from fly_in.analyzer import Graph, Node, Link
 
 from .zone import Colors, Zone
 
@@ -17,7 +17,6 @@ class GameMap:
     entities: int
     layout: list[list[Zone]]
     zonenames: dict[str, Zone]
-    __graph: Graph
 
     def __init__(self, graph: Graph) -> None:
         self.name = graph["name"]
@@ -29,9 +28,7 @@ class GameMap:
             for row in range(graph["height"])
         ]
         self.__attach(graph, offset)
-        self.__connect(self.zonenames, graph["paths"])
-
-        self.__graph = graph
+        self.__connect(self.zonenames, graph["links"])
 
     def __str__(self) -> str:
         cell_width = max(
@@ -56,7 +53,7 @@ class GameMap:
             self.zonenames[node.name] = zone
 
     @staticmethod
-    def __connect(names: dict[str, Zone], paths: list[Path]) -> None:
+    def __connect(names: dict[str, Zone], paths: list[Link]) -> None:
         for path in paths:
             if not {path.A, path.B} <= names.keys():
                 msg = f"Connection references unknown hub: {path.A}-{path.B}"

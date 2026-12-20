@@ -4,7 +4,7 @@ SyntaxAnalysis Module
 
 from re import fullmatch
 
-from .symbols import Graph, Meta, Node, Path, Token
+from .symbols import Graph, Meta, Node, Link, Token
 
 
 class SyntaxAnalysisError(Exception):
@@ -43,7 +43,7 @@ class SyntaxAnalysis:
             if kind in {Token.start.value, Token.hub.value, Token.end.value}:
                 graph.add_node(self.to_node(kind, middle, meta))
             if kind == Token.connection.value:
-                graph.add_path(self.to_path(middle, meta))
+                graph.add_link(self.to_link(middle, meta))
         except (KeyError, TypeError, ValueError) as e:
             msg = f"in line no.{index} "
             raise SyntaxAnalysisError(msg + str(e)) from e
@@ -133,13 +133,13 @@ class SyntaxAnalysis:
         return Node(kind, name, x, y, meta)
 
     @staticmethod
-    def to_path(raw: list[str], meta: dict[str, str | int]) -> Path:
+    def to_link(raw: list[str], meta: dict[str, str | int]) -> Link:
         max_ = 1
         if len(raw) != max_:
             msg = f"expected connection: pointA-pointB, got: {raw}"
             raise ValueError(msg)
         a, b = raw[0].split("-")
-        return Path(a, b, meta)
+        return Link(a, b, meta)
 
     def graphs(self) -> list[Graph]:
         return self.__graphs

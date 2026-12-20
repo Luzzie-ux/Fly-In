@@ -51,10 +51,10 @@ class Analyzer:
         for graph in graphs:
             msg = f"On {graph['name']} "
             names = {node.name for node in graph["nodes"]}
-            for i, path in enumerate(graph["paths"]):
-                if path.A not in names or path.B not in names:
+            for i, link in enumerate(graph["links"]):
+                if link.A not in names or link.B not in names:
                     m = (
-                        f"in the {i}th connection, {path.A} or {path.B} "
+                        f"in the {i}th connection, {link.A} or {link.B} "
                         "is not defined in any previous zone"
                     )
                     raise TypeError(msg + m)

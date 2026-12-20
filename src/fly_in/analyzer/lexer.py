@@ -19,9 +19,9 @@ class LexicalAnalysisError(Exception):
 
 
 class LexicalAnalysis:
+    __paths: list[Path]
     __files: list[tuple[str, dict[int, list[str]]]]
     __rules: dict[str, tuple[int, int | None]]
-    __spaces: tuple[str, str, str, str]
 
     def __init__(self, folder: Path) -> None:
         self.__paths = self.__filter(folder)

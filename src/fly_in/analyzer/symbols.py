@@ -54,7 +54,7 @@ class Node:
 
 
 @dataclass(frozen=True)
-class Path:
+class Link:
     A: str
     B: str
     meta: dict[str, str | int]
@@ -77,7 +77,7 @@ class Graph:
             "name": "",
             "drones": 0,
             "nodes": [],
-            "paths": [],
+            "links": [],
             "start": None,
             "end": None,
             "height": 0,
@@ -88,7 +88,7 @@ class Graph:
             "name": str,
             "drones": int,
             "nodes": list[Node],
-            "paths": list[Path],
+            "links": list[Link],
             "start": Node | None,
             "end": Node | None,
             "height": int,
@@ -107,7 +107,7 @@ class Graph:
     def __getitem__(self, key: Literal["nodes"]) -> list[Node]: ...
 
     @overload
-    def __getitem__(self, key: Literal["paths"]) -> list[Path]: ...
+    def __getitem__(self, key: Literal["links"]) -> list[Link]: ...
 
     @overload
     def __getitem__(self, key: Literal["start", "end"]) -> Node | None: ...
@@ -128,7 +128,7 @@ class Graph:
     def get(self, key: Literal["nodes"]) -> list[Node]: ...
 
     @overload
-    def get(self, key: Literal["paths"]) -> list[Path]: ...
+    def get(self, key: Literal["links"]) -> list[Link]: ...
 
     @overload
     def get(self, key: Literal["start", "end"]) -> Node | None: ...
@@ -153,7 +153,7 @@ class Graph:
 
     @overload
     def __setitem__(
-            self, key: Literal["paths"], value: list[Path]) -> None: ...
+            self, key: Literal["links"], value: list[Link]) -> None: ...
 
     @overload
     def __setitem__(
@@ -197,7 +197,7 @@ class Graph:
     def set(self, key: Literal["nodes"], value: list[Node]) -> "Graph": ...
 
     @overload
-    def set(self, key: Literal["paths"], value: list[Path]) -> "Graph": ...
+    def set(self, key: Literal["links"], value: list[Link]) -> "Graph": ...
 
     @overload
     def set(self, key: Literal["start", "end"], value: Node) -> "Graph": ...
@@ -217,8 +217,8 @@ class Graph:
             self["end"] = value
         return self
 
-    def add_path(self, value: Path) -> "Graph":
-        self["paths"].append(value)
+    def add_link(self, value: Link) -> "Graph":
+        self["links"].append(value)
         return self
 
     def offset(self) -> tuple[int, int]:

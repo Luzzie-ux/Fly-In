@@ -65,3 +65,27 @@ class Zone:
 
     def __gt__(self, other: "Zone") -> bool:
         return self.cost > other.cost
+
+
+class Connection:
+    occupancy: int = 0
+    capacity: int = 0
+    state: bool = False
+    point_a: Zone
+    point_b: Zone
+
+    def __init__(self, point_a: Zone, point_b: Zone, capacity: int) -> None:
+        self.point_a = point_a
+        self.point_b = point_b
+        self.capacity = capacity
+
+    def enter(self) -> None:
+        if self.occupancy == self.capacity:
+            self.state = True
+            return
+        self.occupancy += 1
+
+    def exit(self) -> None:
+        if self.occupancy < self.capacity:
+            self.state = False
+        self.occupancy -= 1
