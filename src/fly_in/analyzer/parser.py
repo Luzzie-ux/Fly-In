@@ -4,7 +4,7 @@ SyntaxAnalysis Module
 
 from re import fullmatch
 
-from .symbols import Graph, Meta, Node, Link, Token
+from .symbols import Graph, Link, Meta, Node, Token
 
 
 class SyntaxAnalysisError(Exception):

@@ -5,7 +5,7 @@ from fly_in import Analyzer, AnalyzisError, GameEngine, GameEngineError
 
 class Program:
     @staticmethod
-    def run() -> int:
+    def main() -> int:
         try:
             graphs = Analyzer(sys.argv).graphs()
             levels = GameEngine(graphs).levels()
@@ -27,5 +27,5 @@ class Program:
 
 
 if __name__ == "__main__":
-    status = Program.run()
+    status = Program.main()
     sys.exit(status)

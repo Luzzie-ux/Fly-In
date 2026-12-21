@@ -2,7 +2,7 @@
 GameMap Module
 """
 
-from fly_in.analyzer import Graph, Node, Link
+from fly_in.analyzer import Graph, Link, Node
 
 from .zone import Colors, Zone
 
