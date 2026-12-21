@@ -75,7 +75,9 @@ class GameMap:
         cost = cost_map.get(node.meta.get("zone", "normal"), 1.0)
         color_name = str(node.meta.get("color", "WHITE")).upper()
         color: Colors = getattr(Colors, color_name, Colors.WHITE)
-        limit = int(node.meta.get("max_drones", cap))
+        limit: int = cap
+        if node.kind not in {"start_hub", "end_hub"}:
+            limit = int(node.meta.get("max_drones", 1))
 
         return Zone(
             name=node.name,
