@@ -1,0 +1,96 @@
+"""
+Lexer Module
+"""
+
+from collections import Counter
+from typing import TextIO, overload, ClassVar
+from re import findall
+
+from .objs import File, Token
+
+
+class Lexer:
+    rules: ClassVar[dict[Token, tuple[int, int | None]]] = {
+        Token.drones: (1, 1),
+        Token.start: (1, 1),
+        Token.hub: (0, None),
+        Token.end: (1, 1),
+        Token.connection: (0, None)
+    }
+    keys: ClassVar[list[Token]] = list(rules.keys())
+
+    def __init__(self) -> None:
+        return
+
+    @staticmethod
+    def tokenize(file: TextIO) -> dict[int, list[str]]:
+        tokens: dict[int, list[str]] = {}
+
+        for index, raw in enumerate(file, start=1):
+            line = raw.split("#", 1)[0].strip()
+            if not line:
+                continue
+
+            type_, *rest = findall(r"\[[^\]]*\]|\S+", line)
+            if not rest:
+                name: str = getattr(file, "name", "<filename>")
+                msg = (
+                    f"On {name}, in line {index}, got: {line} "
+                    "but expected -> type: data [option=value or None, ...]"
+                )
+                raise ValueError(msg)
+
+            if not rest[-1].startswith("["):
+                rest.append("[]")
+
+            tokens[index] = [type_, *rest]
+        return tokens
+
+    @staticmethod
+    def convert(filetokens: tuple[str, dict[int, list[str]]]) -> File:
+        return File(*filetokens)
+
+    @staticmethod
+    def __check_type(rules: list[Token], page: File) -> None:
+        for k, v in page.content.items():
+            type_ = v[0]
+            if type_ not in rules:
+                msg = (
+                    f"On file {page.name} got {type_} in line {k}"
+                    f" expected {rules}"
+                )
+                raise ValueError(msg)
+
+    @overload
+    @staticmethod
+    def scan(file: tuple[str, dict[int, list[str]]]) -> File: ...
+
+    @overload
+    @staticmethod
+    def scan(file: File) -> File: ...
+
+    @staticmethod
+    def scan(file: File | tuple[str, dict[int, list[str]]]) -> File:
+        page = file if isinstance(file, File) else Lexer.convert(file)
+        Lexer.__check_type(Lexer.keys, page)
+
+        values = list(page.content.values())
+        counts = Counter(v[0] for v in values if v)
+        for tok, (lo, hi) in Lexer.rules.items():
+            n = counts[tok.value]
+            expected = (
+                f"exactly {lo}"
+                if lo == hi
+                else f"at least {lo}"
+                if hi is None
+                else f"between {lo} and {hi}"
+            )
+
+            if n < lo or (hi is not None and n > hi):
+                msg = (
+                    f"On {page.name}, "
+                    f"expected {expected} '{tok}' token(s), got {n}"
+                )
+                raise ValueError(msg)
+
+        return page

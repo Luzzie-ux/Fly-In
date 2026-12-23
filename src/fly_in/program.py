@@ -1,7 +1,7 @@
 import argparse as ap
 import sys
 from pathlib import Path
-from typing import TextIO
+from lexer import Lexer
 
 
 class Program:
@@ -9,8 +9,8 @@ class Program:
             prog="Fly-In",
             usage="python3 -m fly-in <files> <options>",
             description=(
-                "simulate drones going from start to finish"
-                "with a custom file/files and see them fly"
+                "simulate drones going from start to finish "
+                "with custom files and see them fly"
             ),
             epilog="use help or -h to see this message again"
         )
@@ -32,32 +32,26 @@ class Program:
             args = Program.args().files
         if "demo" in args:
             print("Loading Demo")
-        root: list[Path] = [Path(a) for a in args]
+        root: list[Path] = []
+        for a in args:
+            p = Path(a).rglob("*/**")
+            root.append(next(p))
         return root
 
     @staticmethod
-    def scan(file: TextIO) -> tuple:
-        def tokenize(file: TextIO) -> tuple:
-            tokens: dict[int, list[str]] = {}
-            for index, raw in enumerate(file, start=1):
-                line = raw.strip()
-                if not line or line.startswith("#"):
-                    continue
-                tokens[index] = line.split()
-            return (file.name, tokens)
-        return tokenize(file)
-
-    @staticmethod
     def main() -> int:
+        lexer = Lexer()
         folder = Program.filter()
 
         try:
             for file in folder:
                 with file.open(encoding="utf-8") as f:
-                    tokens = Program.scan(f)
-                    print(tokens)
+                    tokens = lexer.tokenize(f)
+                    name: str = getattr(f, "name", "<filename>")
+                    if not lexer.scan((name, tokens)):
+                        raise ValueError
 
-        except OSError as e:
+        except (ValueError, OSError) as e:
             print(e, file=sys.stderr)
             return -1
 

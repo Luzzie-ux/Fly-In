@@ -4,8 +4,9 @@
 from .colors import Colors
 from .connection import Connection
 from .drone import Drone
+from .file import File
 from .level import Level
 from .token import Token
 from .zone import Zone
 
-__all__ = ["Colors", "Connection", "Drone", "Level", "Token", "Zone"]
+__all__ = ["Colors", "Connection", "Drone", "File", "Level", "Token", "Zone"]
