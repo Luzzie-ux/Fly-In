@@ -16,5 +16,11 @@ class Level:
     start: Zone | None
     end: Zone | None
 
-    def __init__(self) -> None:
-        return
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.drones = []
+        self.zones = []
+        self.connections = []
+
+        self.start = None
+        self.end = None
