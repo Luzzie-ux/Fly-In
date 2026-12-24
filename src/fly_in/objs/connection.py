@@ -13,4 +13,7 @@ class Connection:
     capacity: int = 1
 
     def __str__(self) -> str:
-        return f"{self.point_a}-{self.point_b} ({self.capacity})"
+        return f"{self.name()} ({self.capacity})"
+
+    def name(self) -> str:
+        return f"{self.point_a}-{self.point_b}"

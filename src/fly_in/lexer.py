@@ -94,3 +94,8 @@ class Lexer:
                 raise ValueError(msg)
 
         return page
+
+    def __call__(self, file: TextIO) -> File:
+        tokens = self.tokenize(file)
+        name = getattr(file, "name", "<filename>")
+        return self.scan((name, tokens))

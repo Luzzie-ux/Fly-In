@@ -1,11 +1,13 @@
-import argparse as ap
-import sys
+from argparse import ArgumentParser, Namespace
 from pathlib import Path
-from lexer import Lexer
+
+import sys
+
+from .lexer import Lexer
 
 
 class Program:
-    __parser = ap.ArgumentParser(
+    __ap = ArgumentParser(
             prog="Fly-In",
             usage="python3 -m fly-in <files> <options>",
             description=(
@@ -15,16 +17,18 @@ class Program:
             epilog="use help or -h to see this message again"
         )
 
-    __parser.add_argument("files", nargs="*", default="demo")
-    __parser.add_argument(
+    __ap.add_argument("files", nargs="*", default="demo")
+    __ap.add_argument(
         "-a=", "--algo=",
         choices={"Astar", "BellmanFord", "Dijskra"}
     )
-    __parser.add_argument("-c", "--capacity", action="store_true")
+    __ap.add_argument("-c", "--capacity", action="store_true")
+
+    lexer = Lexer()
 
     @staticmethod
-    def args() -> ap.Namespace:
-        return Program.__parser.parse_args()
+    def args() -> Namespace:
+        return Program.__ap.parse_args()
 
     @staticmethod
     def filter(args: list[str] | None = None) -> list[Path]:
@@ -40,16 +44,14 @@ class Program:
 
     @staticmethod
     def main() -> int:
-        lexer = Lexer()
         folder = Program.filter()
 
         try:
             for file in folder:
                 with file.open(encoding="utf-8") as f:
-                    tokens = lexer.tokenize(f)
-                    name: str = getattr(f, "name", "<filename>")
-                    if not lexer.scan((name, tokens)):
-                        raise ValueError
+                    page = Program.lexer(f)
+                    if not page:
+                        continue
 
         except (ValueError, OSError) as e:
             print(e, file=sys.stderr)
