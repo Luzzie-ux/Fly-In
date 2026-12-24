@@ -3,6 +3,7 @@ from argparse import ArgumentParser, Namespace
 from pathlib import Path
 
 from .lexer import Lexer
+from .parser import Parser
 
 
 class Program:
@@ -24,6 +25,7 @@ class Program:
     __ap.add_argument("-c", "--capacity", action="store_true")
 
     lexer = Lexer()
+    parser = Parser()
 
     @staticmethod
     def args() -> Namespace:
@@ -51,6 +53,8 @@ class Program:
                     page = Program.lexer(f)
                     if not page:
                         continue
+                    Program.parser(page)
+                    print(page)
 
         except (ValueError, OSError) as e:
             print(e, file=sys.stderr)
@@ -60,8 +64,3 @@ class Program:
             print("Ending Simulation")
 
         return 0
-
-
-if __name__ == "__main__":
-    status = Program.main()
-    sys.exit(status)

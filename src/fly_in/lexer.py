@@ -3,7 +3,7 @@ Lexer Module
 """
 
 from collections import Counter
-from re import findall
+from re import findall, fullmatch
 from typing import ClassVar, TextIO, overload
 
 from .objs import File, Token
@@ -24,6 +24,8 @@ class Lexer:
 
     @staticmethod
     def tokenize(file: TextIO) -> dict[int, list[str]]:
+        name: str = getattr(file, "name", "<filename>")
+        msg: str = f"On {name},"
         tokens: dict[int, list[str]] = {}
 
         for index, raw in enumerate(file, start=1):
@@ -31,11 +33,13 @@ class Lexer:
             if not line:
                 continue
 
+            if not fullmatch(r"[^\[\]]+(?:(?<=\s)\[[^\[\]]*\])?", line):
+                msg += f" in line {index}, bad metadata: {line}"
+                raise ValueError(msg)
+
             type_, *rest = findall(r"\[[^\]]*\]|\S+", line)
             if not rest:
-                name: str = getattr(file, "name", "<filename>")
-                msg = (
-                    f"On {name}, in line {index}, got: {line} "
+                msg += (f"in line {index}, got: {line} "
                     "but expected -> type: data [option=value or None, ...]"
                 )
                 raise ValueError(msg)
@@ -55,9 +59,10 @@ class Lexer:
         for k, v in page.content.items():
             type_ = v[0]
             if type_ not in rules:
+                s = ", ".join([rule.value for rule in rules])
                 msg = (
                     f"On file {page.name} got {type_} in line {k}"
-                    f" expected {rules}"
+                    f" expected {s}"
                 )
                 raise ValueError(msg)
 
