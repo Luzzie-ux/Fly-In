@@ -1,7 +1,6 @@
+import sys
 from argparse import ArgumentParser, Namespace
 from pathlib import Path
-
-import sys
 
 from .lexer import Lexer
 

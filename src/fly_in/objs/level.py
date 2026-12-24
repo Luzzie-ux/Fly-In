@@ -3,7 +3,7 @@ Level Module
 """
 
 from types import UnionType
-from typing import Self, cast, get_origin, get_args, overload, Literal
+from typing import Literal, Self, cast, get_args, get_origin, overload
 
 from .connection import Connection
 from .drone import Drone
@@ -59,6 +59,9 @@ class Level:
 
     @overload
     def __getitem__(self, key: str) -> object: ...
+
+    @overload
+    def __getitem__(self, key: str | int) -> object: ...
 
     def __getitem__(self, key: str | int) -> object:
         if isinstance(key, int):
@@ -129,6 +132,9 @@ class Level:
     @overload
     def __setitem__(self, key: str, value: object) -> None: ...
 
+    @overload
+    def __setitem__(self, key: str | int, value: object) -> None: ...
+
     def __setitem__(self, key: str | int, value: object) -> None:
         if isinstance(key, int):
             drones = cast("list[Drone]", self.__vars["drones"])
@@ -178,7 +184,7 @@ class Level:
     def set(self, key: Literal["start", "end"], value: Zone) -> Self: ...
 
     @overload
-    def set(self, key: str) -> object: ...
+    def set(self, key: str, value: object) -> Self: ...
 
     def set(self, key: str | int, value: object) -> Self:
         self[key] = value

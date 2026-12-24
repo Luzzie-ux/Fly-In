@@ -3,8 +3,8 @@ Lexer Module
 """
 
 from collections import Counter
-from typing import TextIO, overload, ClassVar
 from re import findall
+from typing import ClassVar, TextIO, overload
 
 from .objs import File, Token
 
