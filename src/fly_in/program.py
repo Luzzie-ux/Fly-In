@@ -44,17 +44,24 @@ class Program:
         return root
 
     @staticmethod
+    def convert(folder: list[Path]) -> list:
+        levels: list = []
+        for file in folder:
+            with file.open(encoding="utf-8") as f:
+                page = Program.lexer(f)
+                if not page:
+                    continue
+                Program.parser(page)
+                print(page)
+        return levels
+
+    @staticmethod
     def main() -> int:
         folder = Program.filter()
+        levels: list
 
         try:
-            for file in folder:
-                with file.open(encoding="utf-8") as f:
-                    page = Program.lexer(f)
-                    if not page:
-                        continue
-                    Program.parser(page)
-                    print(page)
+            levels = Program.convert(folder)
 
         except (ValueError, OSError) as e:
             print(e, file=sys.stderr)
