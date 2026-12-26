@@ -52,7 +52,11 @@ class Parser:
         for line in file:
             type_ = line[0]
             if type_ not in self:
-                raise TypeError
+                msg = (
+                    f"got: {type_} in {line}, "
+                    "expected drones, hub, connection"
+                )
+                raise TypeError(msg)
             obj = self[type_](line)
 
             if isinstance(obj, list):

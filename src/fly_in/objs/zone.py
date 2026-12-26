@@ -14,10 +14,10 @@ class Zone:
     x: int
     y: int
     cost: int = 1
-    occupancy: int = 0
-    capacity: int = 1
     color: Colors = Colors.WHITE
-    edges: list[Connection] = field(default_factory=list)
+    capacity: int = 1
+    occupancy: int = field(default=0, init=False)
+    edges: list[Connection] = field(default_factory=list, init=False)
 
     def add(self, connection: Connection) -> "Zone":
         self.edges.append(connection)
