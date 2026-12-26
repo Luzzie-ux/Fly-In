@@ -7,6 +7,7 @@ from .parser import Parser
 
 
 class Program:
+    __origin = Path(__file__).resolve().parent
     __ap = ArgumentParser(
             prog="Fly-In",
             usage="python3 -m fly-in <files> <options>",
@@ -35,13 +36,16 @@ class Program:
     def filter(args: list[str] | None = None) -> list[Path]:
         if not args:
             args = Program.args().files
+
         if "demo" in args:
-            print("Loading Demo")
-        root: list[Path] = []
-        for a in args:
-            p = Path(a).rglob("*/**")
-            root.append(next(p))
-        return root
+            print("loading demostration")
+            return list((Program.__origin / "demo").rglob("*"))
+        return []
+
+        #folder: list[Path] = []
+        #for a in args:
+        #    folder + [p for p in Path(a).rglob("*") if p.is_file()]
+        #return folder
 
     @staticmethod
     def convert(folder: list[Path]) -> list:
@@ -51,7 +55,8 @@ class Program:
                 page = Program.lexer(f)
                 if not page:
                     continue
-                Program.parser(page)
+                level = Program.parser(page)
+                levels.append(level)
                 print(page)
         return levels
 

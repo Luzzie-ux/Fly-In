@@ -58,8 +58,8 @@ class Lexer:
     def __check_type(rules: list[Token], page: File) -> None:
         for k, v in page.content.items():
             type_ = v[0]
-            if type_ not in rules:
-                s = ", ".join([rule.value for rule in rules])
+            if type_ not in [r.value for r in rules]:
+                s = " ".join([rule.value for rule in rules])
                 msg = (
                     f"On file {page.name} got {type_} in line {k}"
                     f" expected {s}"

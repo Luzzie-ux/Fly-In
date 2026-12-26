@@ -71,3 +71,42 @@ end = (N + Ox, M + Oy) -> (NOX, MOY)
 the only downside to this is that we lose the start point as 0,0
 the good side is that the offsets are always the starting point
 if and only if start is always (0,0) ofcourse.
+
+
+--- parser example ---
+
+fn validate_options(options: Array<String>) -> None;
+
+fn parse_to_zone(line: Array<String>) -> Zone {
+    if not line:
+        return ValueError();
+    name, sx, sy, *options = line;
+    if options:
+        validate_options(options);
+    
+}
+
+fn parse_to_connection(line: Array<String>) -> Connection {
+    if not line:
+        return ValueError();
+    connection, *options = line;
+    if options:
+        validate_options(options);
+
+}
+
+fn parse_to_drones(line: Array<String>) -> Array<Drone> {
+    if not line:
+        return ValueError();
+    value, *rest = line;
+    if rest:
+        return ValueError();
+    try {
+        nbr = int(value);
+        if nbr <= 0:
+            return ValueError();
+    } catch {
+        print("Expected Positive Int, got: ${value}");
+    }
+    return [Drone(i) for i in range(nbr)];
+}

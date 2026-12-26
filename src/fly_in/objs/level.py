@@ -28,8 +28,8 @@ class Level:
             "drones": list[Drone],
             "zones": dict[str, Zone],
             "connections": dict[str, Connection],
-            "start": Zone | None,
-            "end": Zone | None,
+            "start": Zone,
+            "end": Zone,
         }
 
     def __testkey(self, key: str) -> None:
