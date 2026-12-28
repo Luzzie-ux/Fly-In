@@ -2,17 +2,25 @@
 Parser Module
 """
 
-
 from collections.abc import Callable
 from typing import ClassVar, TypeVar
-from re import findall
+import re
 
-from .objs import File, Token, Level, Drone, Zone, Connection, Colors
-
-T = TypeVar("T", Zone, Connection)
+from .objs import (
+    Colors,
+    Connection,
+    Drone,
+    File,
+    Level,
+    Token,
+    Zone,
+    ZoneType
+)
 
 
 class Parser:
+    Tp = TypeVar("Tp", Zone, Connection)
+
     __types: ClassVar[dict[str, str]] = {
         Token.drones.value: "to_drone",
         Token.start.value: "to_zone",
@@ -20,40 +28,76 @@ class Parser:
         Token.end.value: "to_zone",
         Token.connection.value: "to_con"
     }
-    __rules: ClassVar = {
-        "zone": {
-            "priority": 1,
-            "normal": 1,
-            "restricted": 2,
-            "blocked": 9
-            },
+
+    __rules: ClassVar[dict[str, type[ZoneType] | type[Colors] | type[int]]] = {
+        "zone": ZoneType,
         "color": Colors,
         "max_drones": int,
         "max_link_capacity": int,
     }
 
+    __NAME: ClassVar = r"[^\s\-\[\]]+"
+    __INT: ClassVar = r"-?\d+"
+    __PAIR: ClassVar = r"[^\s=,\[\]]+=[^\s=,\[\]]+"
+
+    __NAME_RE: ClassVar = re.compile(__NAME)
+    __INT_RE: ClassVar = re.compile(__INT)
+    __LINK_RE: ClassVar = re.compile(rf"{__NAME}-{__NAME}")
+    __MIN_NODE_VALUE: ClassVar = 4
+    __NODE_META_RE: ClassVar = re.compile(
+            rf"\[\s*(?:{__PAIR}(?:\s+{__PAIR})*)?\s*\]"
+        )
+    __LINK_META_RE: ClassVar = re.compile(rf"\[\s*(?:{__PAIR})?\s*\]")
+    __MIN_LINK_VALUE: ClassVar = 2
+
     def __init__(self) -> None:
         return
 
-    @staticmethod
-    def validate(tp: type[T], rest: list[str]) -> dict:
-        if len(rest) > 1:
-            raise ValueError("não podi raposo")
+    def is_node(self, tokens: list[str]) -> bool:
+        if len(tokens) < self.__MIN_NODE_VALUE:
+            return False
+        name, x, y, *rest = tokens
+        return bool(
+            self.__NAME_RE.fullmatch(name)
+            and self.__INT_RE.fullmatch(x)
+            and self.__INT_RE.fullmatch(y)
+            and self.__NODE_META_RE.fullmatch(" ".join(rest))
+        )
 
-        raw = rest[0].strip()
-        if not (raw.startswith("[") and raw.endswith("]")):
-            raise ValueError("qui feiu raposo")
+    def is_link(self, tokens: list[str]) -> bool:
+        if len(tokens) < self.__MIN_LINK_VALUE:
+            return False
+        link, *rest = tokens
+        return bool(
+            self.__LINK_RE.fullmatch(link)
+            and self.__LINK_META_RE.fullmatch(" ".join(rest))
+        )
 
-        result: dict[str, str] = {}
-        for line in raw[1:-1].split():
-            key, sep, value = line.partition("=")
+    def convert(
+            self,
+            tp: type[Tp],
+            meta: str
+        ) -> dict[str, int | Colors | ZoneType]:
+        result: dict[str, int | Colors | ZoneType] = {}
+
+        for pair in meta[1:-1].split():
+            key, sep, value = pair.partition("=")
             if not sep or not value:
-                raise ValueError(f"expected key=value, got {line!r}")
-            if key not in Parser.__rules:
-                raise ValueError(f"unknown option {key!r}")
+                raise ValueError(f"Expected key=value, got {pair!r}")
+            if key not in tp.meta_keys:
+                raise ValueError(f"{key!r} is not valid for {tp.__name__}")
             if key in result:
-                raise ValueError(f"duplicate option {key!r}")
-            result[key] = value
+                raise ValueError(f"Duplicate key {key!r}")
+
+            rule = self.__rules[key]
+            if rule is int:
+                if not value.isdecimal() or int(value) == 0:
+                    raise ValueError(f"{key} must be a positive integer")
+                result["capacity"] = int(value)
+            elif rule is ZoneType:
+                result["type"] = ZoneType[value]
+            else:
+                result["color"] = Colors[value.upper()]
         return result
 
     @staticmethod
@@ -63,7 +107,7 @@ class Parser:
             raise ValueError(msg)
 
         value, *rest = line
-        if "[]" not in rest:
+        if rest and (len(rest) != 1 or all(s != "[]" for s in rest)):
             raise ValueError(msg)
 
         try:
@@ -76,34 +120,26 @@ class Parser:
 
         return [Drone(i) for i in range(nbr)]
 
-    @staticmethod
-    def to_zone(line: list[str]) -> Zone:
-        name, sx, sy, *rest = line
-        if rest:
-            options = Parser.validate(Zone, rest)
-        if name.find("-") != -1:
-            raise ValueError
-        return Zone(name, int(sx), int(sy), *options)
-
-    @staticmethod
-    def to_con(line: list[str]) -> Connection:
-        connection, *rest = line
-        if rest:
-            options = Parser.validate(Connection, rest)
-        if connection.find("-") == -1:
-            raise ValueError
-        return Connection("", "", *options)
-
-    def convert(self, name: str, line: list[str]) -> object:
-        type_, *rest = line
-        if type_ not in self:
-            msg = (
-                f"On {name} got: {type_} in {line}, "
-                "expected drones, hub or connection"
-            )
+    def to_zone(self, line: list[str]) -> Zone:
+        if not self.is_node(line):
+            msg = f"expected a hub but got: {line}"
             raise TypeError(msg)
 
-        return self[type_](rest)
+        name, sx, sy, meta = line
+        options = self.convert(Zone, meta)
+
+        return Zone(name, x=int(sx), y=int(sy), **options)
+
+    def to_con(self, line: list[str]) -> Connection:
+        if not self.is_link(line):
+            msg = f"expected a connection but got: {line}"
+            raise TypeError(msg)
+
+        con, meta = line
+        a, b = con.split("-")
+        options = self.convert(Connection, meta)
+
+        return Connection(a, b, **options)
 
     def __getitem__(self, key: str) -> Callable[[list[str]], object]:
         return getattr(self, self.__types[key])
@@ -114,8 +150,15 @@ class Parser:
     def __call__(self, file: File) -> Level:
         level = Level().set("name", file.name)
         for line in file:
-            type_ = line[0]
-            obj = self.convert(level["name"], line)
+            type_, *rest = line
+            if type_ not in self:
+                msg = (
+                f"On {file.name} got: {type_} in {line}, "
+                "expected drones, hub or connection"
+                )
+                raise TypeError(msg)
+
+            obj = self[type_](rest)
 
             if isinstance(obj, list):
                 level["drones"] = obj

@@ -3,6 +3,7 @@ Connection Module
 """
 
 from dataclasses import dataclass, field
+from typing import ClassVar
 
 
 @dataclass(eq=False)
@@ -11,6 +12,7 @@ class Connection:
     point_b: str
     capacity: int = 1
     occupancy: int = field(default=0, init=False)
+    meta_keys: ClassVar[frozenset[str]] = frozenset({"max_link_capacity"})
 
     def __str__(self) -> str:
         return f"{self.name()} ({self.capacity})"

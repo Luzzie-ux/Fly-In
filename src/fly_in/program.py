@@ -21,9 +21,10 @@ class Program:
     __ap.add_argument("files", nargs="*", default="demo")
     __ap.add_argument(
         "-a=", "--algo=",
-        choices={"Astar", "BellmanFord", "Dijskra"}
+        choices={"Astar", "A", "BellmanFord", "B", "Dijskra", "D"}
     )
     __ap.add_argument("-c", "--capacity", action="store_true")
+    __ap.add_argument("-o", "--out", action="store_true")
 
     lexer = Lexer()
     parser = Parser()
@@ -33,19 +34,14 @@ class Program:
         return Program.__ap.parse_args()
 
     @staticmethod
-    def filter(args: list[str] | None = None) -> list[Path]:
-        if not args:
-            args = Program.args().files
+    def filter() -> list[Path]:
+        args = Program.args().files
 
-        if "demo" in args:
+        if isinstance(args, str) and args == "demo":
             print("loading demostration")
             return list((Program.__origin / "demo").rglob("*"))
-        return []
 
-        #folder: list[Path] = []
-        #for a in args:
-        #    folder + [p for p in Path(a).rglob("*") if p.is_file()]
-        #return folder
+        return []
 
     @staticmethod
     def convert(folder: list[Path]) -> list:

@@ -7,6 +7,15 @@ from .drone import Drone
 from .file import File
 from .level import Level
 from .token import Token
-from .zone import Zone
+from .zone import Zone, ZoneType
 
-__all__ = ["Colors", "Connection", "Drone", "File", "Level", "Token", "Zone"]
+__all__ = [
+    "Colors",
+    "Connection",
+    "Drone",
+    "File",
+    "Level",
+    "Token",
+    "Zone",
+    "ZoneType"
+]
