@@ -68,7 +68,7 @@ class Program:
         try:
             levels = Program.convert(folder)
 
-        except (ValueError, OSError) as e:
+        except (ValueError, TypeError, KeyError, OSError) as e:
             print(e, file=sys.stderr)
             return -1
 

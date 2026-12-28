@@ -20,8 +20,8 @@ class Level:
             "drones": [],
             "zones": {},
             "connections": {},
-            "start": None,
-            "end": None,
+            "start": Zone("temp", -1, -1),
+            "end": Zone("temp", -1, -1),
         }
         self.__types = {
             "name": str,
@@ -55,7 +55,7 @@ class Level:
         ) -> dict[str, Connection]: ...
 
     @overload
-    def __getitem__(self, key: Literal["start", "end"]) -> Zone | None: ...
+    def __getitem__(self, key: Literal["start", "end"]) -> Zone: ...
 
     @overload
     def __getitem__(self, key: str) -> object: ...
