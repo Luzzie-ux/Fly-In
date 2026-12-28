@@ -9,6 +9,11 @@ from typing import ClassVar, TextIO, overload
 from .objs import File, Token
 
 
+class LexerError(Exception):
+    def __init__(self, msg: str = "Unknown LexerError") -> None:
+        super().__init__(msg)
+
+
 class Lexer:
     rules: ClassVar[dict[Token, tuple[int, int | None]]] = {
         Token.drones: (1, 1),
@@ -21,6 +26,10 @@ class Lexer:
 
     def __init__(self) -> None:
         return
+
+    @staticmethod
+    def err(msg: str) -> None:
+        raise LexerError(msg)
 
     @staticmethod
     def tokenize(file: TextIO) -> dict[int, list[str]]:
@@ -39,10 +48,11 @@ class Lexer:
 
             type_, *rest = findall(r"\[[^\]]*\]|\S+", line)
             if not rest:
-                msg += (f"in line {index}, got: {line} "
+                msg = (
+                    f"in line {index}, got: {line} "
                     "but expected -> type: data [option=value or None, ...]"
                 )
-                raise ValueError(msg)
+                raise LexerError(msg)
 
             if not rest[-1].startswith("["):
                 rest.append("[]")
@@ -64,7 +74,7 @@ class Lexer:
                     f"On file {page.name} got {type_} in line {k}"
                     f" expected {s}"
                 )
-                raise ValueError(msg)
+                raise LexerError(msg)
 
     @overload
     @staticmethod
@@ -96,7 +106,7 @@ class Lexer:
                     f"On {page.name}, "
                     f"expected {expected} '{tok}' token(s), got {n}"
                 )
-                raise ValueError(msg)
+                raise LexerError(msg)
 
         return page
 

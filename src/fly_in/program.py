@@ -2,8 +2,8 @@ import sys
 from argparse import ArgumentParser, Namespace
 from pathlib import Path
 
-from .lexer import Lexer
-from .parser import Parser
+from .lexer import Lexer, LexerError
+from .parser import Parser, ParserError
 
 
 class Program:
@@ -64,7 +64,7 @@ class Program:
         try:
             levels = Program.convert(folder)
 
-        except (ValueError, TypeError, KeyError, OSError) as e:
+        except (ParserError, LexerError, OSError) as e:
             print(e, file=sys.stderr)
             return -1
 

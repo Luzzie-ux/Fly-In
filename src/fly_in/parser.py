@@ -2,23 +2,28 @@
 Parser Module
 """
 
-from collections.abc import Callable
-from typing import ClassVar, TypeVar
 import re
+from collections.abc import Callable
+from typing import ClassVar, TypedDict, TypeVar, cast
 
-from .objs import (
-    Colors,
-    Connection,
-    Drone,
-    File,
-    Level,
-    Token,
-    Zone,
-    ZoneType
-)
+from .objs import Colors, Connection, Drone, File, Level, Token, Zone, ZoneType
+
+
+class ParserError(Exception):
+    def __init__(self, msg: str = "Unknown ParserError") -> None:
+        super().__init__(msg)
 
 
 class Parser:
+
+    class ZoneMeta(TypedDict, total=False):
+        type: ZoneType
+        color: Colors
+        capacity: int
+
+    class ConnectionMeta(TypedDict, total=False):
+        capacity: int
+
     Tp = TypeVar("Tp", Zone, Connection)
 
     __types: ClassVar[dict[str, str]] = {
@@ -53,6 +58,10 @@ class Parser:
     def __init__(self) -> None:
         return
 
+    @staticmethod
+    def err(msg: str) -> None:
+        raise ParserError(msg)
+
     def is_node(self, tokens: list[str]) -> bool:
         if len(tokens) < self.__MIN_NODE_VALUE:
             return False
@@ -74,25 +83,25 @@ class Parser:
         )
 
     def convert(
-            self,
-            tp: type[Tp],
-            meta: str
-        ) -> dict[str, int | Colors | ZoneType]:
+                self,
+                tp: type[Tp],
+                meta: str
+            ) -> dict[str, int | Colors | ZoneType]:
         result: dict[str, int | Colors | ZoneType] = {}
 
         for pair in meta[1:-1].split():
             key, sep, value = pair.partition("=")
             if not sep or not value:
-                raise ValueError(f"Expected key=value, got {pair!r}")
+                self.err(f"Expected key=value, got {pair!r}")
             if key not in tp.meta_keys:
-                raise ValueError(f"{key!r} is not valid for {tp.__name__}")
+                self.err(f"{key!r} is not valid for {tp.__name__}")
             if key in result:
-                raise ValueError(f"Duplicate key {key!r}")
+                self.err(f"Duplicate key {key!r}")
 
             rule = self.__rules[key]
             if rule is int:
                 if not value.isdecimal() or int(value) == 0:
-                    raise ValueError(f"{key} must be a positive integer")
+                    self.err(f"{key} must be a positive integer")
                 result["capacity"] = int(value)
             elif rule is ZoneType:
                 result["type"] = ZoneType[value]
@@ -104,40 +113,38 @@ class Parser:
     def to_drone(line: list[str]) -> list[Drone]:
         msg = f"expected a positive Integer, got {line}"
         if not line:
-            raise ValueError(msg)
+            raise ParserError(msg)
 
         value, *rest = line
         if rest and (len(rest) != 1 or all(s != "[]" for s in rest)):
-            raise ValueError(msg)
+            raise ParserError(msg)
 
         try:
             nbr = int(value)
         except ValueError as e:
-            raise ValueError(msg) from e
+            raise ParserError(msg) from e
 
         if nbr <= 0:
-            raise ValueError(msg)
+            raise ParserError(msg)
 
         return [Drone(i) for i in range(nbr)]
 
     def to_zone(self, line: list[str]) -> Zone:
         if not self.is_node(line):
-            msg = f"expected a hub but got: {line}"
-            raise TypeError(msg)
+            self.err(f"expected a hub but got: {line}")
 
         name, sx, sy, meta = line
-        options = self.convert(Zone, meta)
+        options = cast("self.ZoneMeta", self.convert(Zone, meta))
 
         return Zone(name, x=int(sx), y=int(sy), **options)
 
     def to_con(self, line: list[str]) -> Connection:
         if not self.is_link(line):
-            msg = f"expected a connection but got: {line}"
-            raise TypeError(msg)
+            self.err(f"expected a connection but got: {line}")
 
         con, meta = line
         a, b = con.split("-")
-        options = self.convert(Connection, meta)
+        options = cast("self.ConnectionMeta", self.convert(Connection, meta))
 
         return Connection(a, b, **options)
 
@@ -153,8 +160,8 @@ class Parser:
             type_, *rest = line
             if type_ not in self:
                 msg = (
-                f"On {file.name} got: {type_} in {line}, "
-                "expected drones, hub or connection"
+                    f"On {file.name} got: {type_} in {line}, "
+                    "expected drones, hub or connection"
                 )
                 raise TypeError(msg)
 
