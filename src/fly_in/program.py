@@ -121,10 +121,15 @@ class Program:
 
         try:
             levels = Program.convert(folder)
+            if not levels:
+                return 0
 
         except (ParserError, LexerError, OSError) as e:
             print(f"[Fly-In]: {e}", file=sys.stderr)
             return -1
+
+        finally:
+            print("Convertion ended")
 
         for level in levels:
             print(level)

@@ -20,8 +20,8 @@ class Level:
             "drones": [],
             "zones": {},
             "connections": {},
-            "start": Zone("temp", -1, -1),
-            "end": Zone("temp", -1, -1),
+            "start": Zone("", -1, -1),
+            "end": Zone("", -1, -1),
         }
         self.__types = {
             "name": str,

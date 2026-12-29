@@ -148,15 +148,17 @@ class Parser:
                     "expected nb_drones, hub or connection"
                 )
 
+    def __check(self, level: Level) -> None: ...
+
     def __call__(self, file: File) -> Level:
         level = Level().set("name", file.name)
 
-        for n, (kind, *args) in file.content.items():
+        for i, (kind, *args) in file:
             try:
                 self.__add_line(level, kind, args)
             except (ParserError, KeyError, ValueError, TypeError) as e:
                 msg = (
-                    f"On {file.name} in line {n}, "
+                    f"On {file.name} in line {i}, "
                     f"got an {type(e).__name__}: {e}"
                 )
                 raise ParserError(msg) from e
