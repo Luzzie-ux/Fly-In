@@ -6,7 +6,7 @@
 #    By: rodrpere <rodrpere@student.42porto.com>    +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/11/26 22:11:30 by rodrpere          #+#    #+#              #
-#    Updated: 2026/12/14 16:38:23 by rodrpere         ###   ########.fr        #
+#    Updated: 2026/12/29 18:30:23 by rodrpere         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -29,7 +29,7 @@ install:
 	$(UV) sync
 
 run:
-	$(UV) run $(INTERPRETER) -m fly_in $(MAP)
+	$(UV) run $(INTERPRETER) -m fly_in $(MAP) $(UI)
 
 debug:
 	$(UV) run $(INTERPRETER) -m $(DEBUGGER) $(MAIN)

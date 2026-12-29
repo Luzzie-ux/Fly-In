@@ -131,8 +131,16 @@ class Program:
         finally:
             print("Convertion ended")
 
+        print("Logging: ")
         for level in levels:
             print(level)
+            print("\nZones: ", end="")
+            for zone in level["zones"]:
+                print(zone, end=" ")
+            print("\nConnections: ", end="")
+            for con in level["connections"]:
+                print(con, end=" ")
+            print()
 
         print("Ending Simulation")
         return 0

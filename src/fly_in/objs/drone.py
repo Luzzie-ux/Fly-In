@@ -14,3 +14,6 @@ class Drone:
         self.name = f"D{uid!s}"
         self.turns = 0
         self.current = None
+
+    def __str__(self) -> str:
+        return self.name

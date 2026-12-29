@@ -148,7 +148,16 @@ class Parser:
                     "expected nb_drones, hub or connection"
                 )
 
-    def __check(self, level: Level) -> None: ...
+    @staticmethod
+    def __check(level: Level) -> None:
+        names = set(level["zones"])
+        for link in level["connections"].values():
+            if link.point_a not in names or link.point_b not in names:
+                m = (
+                    f"{link.point_a} or {link.point_b} "
+                    "is not defined in any previous zone"
+                )
+                raise TypeError(m)
 
     def __call__(self, file: File) -> Level:
         level = Level().set("name", file.name)
@@ -156,6 +165,7 @@ class Parser:
         for i, (kind, *args) in file:
             try:
                 self.__add_line(level, kind, args)
+                self.__check(level)
             except (ParserError, KeyError, ValueError, TypeError) as e:
                 msg = (
                     f"On {file.name} in line {i}, "
