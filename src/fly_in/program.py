@@ -4,6 +4,8 @@ from pathlib import Path
 
 from .lexer import Lexer, LexerError
 from .parser import Parser, ParserError
+from .gui import GUI
+from .tui import TUI
 
 
 class Program:
@@ -42,7 +44,7 @@ class Program:
             )
         )
     __ap.add_argument(
-            "-v", "--visualizer",
+            "-g", "--gui",
             action="store_true",
             help=(
                 "if present, enables the use of the Visualizer "
@@ -68,6 +70,13 @@ class Program:
 
     lexer = Lexer()
     parser = Parser()
+    tui = TUI()
+    gui = GUI()
+
+    @staticmethod
+    def load(ui: TUI | GUI) -> None:
+        # TO BE DONE
+        print(f"starting the {ui.__class__.__name__}")
 
     @staticmethod
     def args() -> Namespace:
@@ -104,6 +113,9 @@ class Program:
 
     @staticmethod
     def main() -> int:
+        ui = Program.tui if not Program.args().gui else Program.gui
+        Program.load(ui)
+
         folder = Program.filter()
         levels: list
 
