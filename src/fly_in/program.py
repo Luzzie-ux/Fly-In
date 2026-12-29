@@ -18,13 +18,53 @@ class Program:
             epilog="use help or -h to see this message again"
         )
 
-    __ap.add_argument("files", nargs="*", default="demo")
     __ap.add_argument(
-        "-a=", "--algo=",
-        choices={"Astar", "A", "BellmanFord", "B", "Dijskra", "D"}
-    )
-    __ap.add_argument("-c", "--capacity", action="store_true")
-    __ap.add_argument("-o", "--out", action="store_true")
+            "files", nargs="*", default="demo",
+            help=(
+                "The files that the simulation will use as drone maps, "
+                "if no argument is given a Demonstration will be loaded "
+                "instead from a inner 'demo' directory"
+            )
+        )
+    __ap.add_argument(
+            "-a=", "--algo=",
+            choices={"Astar", "A", "BellmanFord", "B", "Dijskra", "D"},
+            help=(
+                "choose the algorithm to use when simulating the maps,"
+                "if none is given it adapts based on various parameters"
+            )
+        )
+    __ap.add_argument(
+            "-t", "--tui",
+            action="store_false",
+            help=(
+                "if present, enables the use of the TUI, True by default"
+            )
+        )
+    __ap.add_argument(
+            "-v", "--visualizer",
+            action="store_true",
+            help=(
+                "if present, enables the use of the Visualizer "
+                "instead of the TUI, False by default"
+            )
+        )
+    __ap.add_argument(
+            "-c", "--capacity",
+            action="store_true",
+            help=(
+                "if present, enables the display of each zone and connection "
+                "current occupancy/overall capacity"
+            )
+        )
+    __ap.add_argument(
+            "-o", "--out",
+            action="store_true",
+            help=(
+                "if present, enables the output of a file called 'logs.txt' "
+                "for checking if the simulation was really sucessful"
+            )
+        )
 
     lexer = Lexer()
     parser = Parser()
@@ -35,13 +75,20 @@ class Program:
 
     @staticmethod
     def filter() -> list[Path]:
-        args = Program.args().files
+        files: str | list[str] = Program.args().files
+        names = [files] if isinstance(files, str) else files
 
-        if isinstance(args, str) and args == "demo":
-            print("loading demostration")
-            return list((Program.__origin / "demo").rglob("*"))
+        if names == ["demo"]:
+            print("loading demonstration")
+            names = [str(Program.__origin / "demo")]
 
-        return []
+        result: list[Path] = []
+        for path in map(Path, names):
+            candidates = path.rglob("*") if path.is_dir() else [path]
+            result += [
+                    p for p in candidates if p.is_file() and p.suffix == ".txt"
+                ]
+        return result
 
     @staticmethod
     def convert(folder: list[Path]) -> list:
@@ -53,7 +100,6 @@ class Program:
                     continue
                 level = Program.parser(page)
                 levels.append(level)
-                print(page)
         return levels
 
     @staticmethod
@@ -65,10 +111,11 @@ class Program:
             levels = Program.convert(folder)
 
         except (ParserError, LexerError, OSError) as e:
-            print(e, file=sys.stderr)
+            print(f"[Fly-In]: {e}", file=sys.stderr)
             return -1
 
-        finally:
-            print("Ending Simulation")
+        for level in levels:
+            print(level)
 
+        print("Ending Simulation")
         return 0

@@ -32,6 +32,14 @@ class Level:
             "end": Zone,
         }
 
+    def __str__(self) -> str:
+        return (
+                f"{self["name"]} "
+                f"Drones={len(self["drones"])}, "
+                f"Zones={len(self["zones"])}, "
+                f"Paths={len(self["connections"])}"
+            )
+
     def __testkey(self, key: str) -> None:
         if key not in self.__vars or key not in self.__types:
             msg = f"no key '{key}' found in object '{self.__class__.__name__}'"

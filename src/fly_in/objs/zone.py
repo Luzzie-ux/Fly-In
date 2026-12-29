@@ -39,5 +39,5 @@ class Zone:
         return (
             f"{self.color.value}"
             f"{self.name} ({self.x},{self.y})"
-            f"{Colors.WHITE.value}"
+            f"{Colors.RESET.value}"
         )

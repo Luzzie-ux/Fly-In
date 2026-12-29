@@ -21,5 +21,17 @@ class Colors(Enum):
     DARKRED = "\033[38;5;88m"
     VIOLET = "\033[38;5;129m"
     CRIMSON = "\033[38;5;161m"
-    RAINBOW = "\033[90m"
-    WHITE = "\033[0m"
+    MAGENTA = "\033[95m"
+    PINK = "\033[38;5;205m"
+    GRAY = "\033[90m"
+    WHITE = "\033[97m"
+    RESET = "\033[0m"
+    RAINBOW = ""
+
+    @staticmethod
+    def rainbow(text: str = "your text here") -> str:
+        codes = [196, 208, 226, 46, 21, 93]
+        return "".join(
+            f"\033[38;5;{codes[i % len(codes)]}m{char}"
+            for i, char in enumerate(text)
+        ) + Colors.RESET.value

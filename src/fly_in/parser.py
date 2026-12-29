@@ -4,9 +4,19 @@ Parser Module
 
 import re
 from collections.abc import Callable
-from typing import ClassVar, TypedDict, TypeVar, cast
+from typing import ClassVar, TypedDict, cast
 
 from .objs import Colors, Connection, Drone, File, Level, Token, Zone, ZoneType
+
+
+class ZoneMeta(TypedDict, total=False):
+    type: ZoneType
+    color: Colors
+    capacity: int
+
+
+class ConnectionMeta(TypedDict, total=False):
+    capacity: int
 
 
 class ParserError(Exception):
@@ -15,17 +25,6 @@ class ParserError(Exception):
 
 
 class Parser:
-
-    class ZoneMeta(TypedDict, total=False):
-        type: ZoneType
-        color: Colors
-        capacity: int
-
-    class ConnectionMeta(TypedDict, total=False):
-        capacity: int
-
-    Tp = TypeVar("Tp", Zone, Connection)
-
     __types: ClassVar[dict[str, str]] = {
         Token.drones.value: "to_drone",
         Token.start.value: "to_zone",
@@ -84,7 +83,7 @@ class Parser:
 
     def convert(
                 self,
-                tp: type[Tp],
+                tp: type[Zone | Connection],
                 meta: str
             ) -> dict[str, int | Colors | ZoneType]:
         result: dict[str, int | Colors | ZoneType] = {}
@@ -134,7 +133,7 @@ class Parser:
             self.err(f"expected a hub but got: {line}")
 
         name, sx, sy, meta = line
-        options = cast("self.ZoneMeta", self.convert(Zone, meta))
+        options = cast("ZoneMeta", self.convert(Zone, meta))
 
         return Zone(name, x=int(sx), y=int(sy), **options)
 
@@ -144,7 +143,7 @@ class Parser:
 
         con, meta = line
         a, b = con.split("-")
-        options = cast("self.ConnectionMeta", self.convert(Connection, meta))
+        options = cast("ConnectionMeta", self.convert(Connection, meta))
 
         return Connection(a, b, **options)
 
@@ -156,7 +155,7 @@ class Parser:
 
     def __call__(self, file: File) -> Level:
         level = Level().set("name", file.name)
-        for line in file:
+        for n, line in file.content.items():
             type_, *rest = line
             if type_ not in self:
                 msg = (
@@ -164,8 +163,14 @@ class Parser:
                     "expected drones, hub or connection"
                 )
                 raise TypeError(msg)
-
-            obj = self[type_](rest)
+            try:
+                obj = self[type_](rest)
+            except (KeyError, ValueError, TypeError) as e:
+                msg = (
+                        f"On {file.name} in line {n}, "
+                        f"got an {e.__class__.__name__}: {e}"
+                    )
+                raise ParserError(msg) from e
 
             if isinstance(obj, list):
                 level["drones"] = obj
