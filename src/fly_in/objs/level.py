@@ -174,18 +174,6 @@ class Level:
                 raise TypeError(msg)
         return self
 
-    def add_drone(self, drone: Drone) -> Self:
-        self["drones"].append(drone)
-        return self
-
-    def add_zone(self, zone: Zone) -> Self:
-        self["zones"][zone.name] = zone
-        return self
-
-    def add_con(self, connection: Connection) -> Self:
-        self["connections"][connection.name()] = connection
-        return self
-
     @property
     def head(self) -> Zone:
         return self.__head
