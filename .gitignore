@@ -7,3 +7,4 @@ maps/
 uv.lock
 .mypy_cache/
 .ruff_cache/
+test/
