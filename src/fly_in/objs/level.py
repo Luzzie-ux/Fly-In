@@ -13,23 +13,23 @@ from .zone import Zone
 class Level:
     __vars: dict[str, object]
     __types: dict[str, type | UnionType]
+    head: Zone
+    tail: Zone
 
     def __init__(self) -> None:
+        self.head = Zone("", 0, 0)
+        self.tail = self.head
         self.__vars = {
             "name": "",
             "drones": [],
             "zones": {},
             "connections": {},
-            "start": Zone("", -1, -1),
-            "end": Zone("", -1, -1),
         }
         self.__types = {
             "name": str,
             "drones": list[Drone],
             "zones": dict[str, Zone],
             "connections": dict[str, Connection],
-            "start": Zone,
-            "end": Zone,
         }
 
     def __str__(self) -> str:
@@ -61,9 +61,6 @@ class Level:
     def __getitem__(
             self, key: Literal["connections"]
         ) -> dict[str, Connection]: ...
-
-    @overload
-    def __getitem__(self, key: Literal["start", "end"]) -> Zone: ...
 
     @overload
     def __getitem__(self, key: str) -> object: ...
@@ -103,9 +100,6 @@ class Level:
     def get(self, key: Literal["connections"]) -> dict[str, Connection]: ...
 
     @overload
-    def get(self, key: Literal["start", "end"]) -> Zone | None: ...
-
-    @overload
     def get(self, key: str) -> object: ...
 
     def get(self, key: str | int) -> object:
@@ -130,11 +124,6 @@ class Level:
     @overload
     def __setitem__(
             self, key: Literal["connections"], value: dict[str, Connection]
-        ) -> None: ...
-
-    @overload
-    def __setitem__(
-            self, key: Literal["start", "end"], value: Zone
         ) -> None: ...
 
     @overload
@@ -187,9 +176,6 @@ class Level:
     def set(
             self, key: Literal["connections"], value: dict[str, Connection]
         ) -> Self: ...
-
-    @overload
-    def set(self, key: Literal["start", "end"], value: Zone) -> Self: ...
 
     @overload
     def set(self, key: str, value: object) -> Self: ...

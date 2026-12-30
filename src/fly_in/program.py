@@ -6,6 +6,7 @@ from .lexer import Lexer, LexerError
 from .parser import Parser, ParserError
 from .gui import GUI
 from .tui import TUI
+from .objs import Level
 
 
 class Program:
@@ -100,8 +101,8 @@ class Program:
         return result
 
     @staticmethod
-    def convert(folder: list[Path]) -> list:
-        levels: list = []
+    def convert(folder: list[Path]) -> list[Level]:
+        levels: list[Level] = []
         for file in folder:
             with file.open(encoding="utf-8") as f:
                 page = Program.lexer(f)
@@ -117,14 +118,15 @@ class Program:
         Program.load(ui)
 
         folder = Program.filter()
-        levels: list
+        levels: list[Level]
 
         try:
             levels = Program.convert(folder)
             if not levels:
-                return 0
+                print("[Fly-In]: No Input Given", file=sys.stderr)
+                return -1
 
-        except (ParserError, LexerError, OSError) as e:
+        except (ValueError, ParserError, LexerError, OSError) as e:
             print(f"[Fly-In]: {e}", file=sys.stderr)
             return -1
 

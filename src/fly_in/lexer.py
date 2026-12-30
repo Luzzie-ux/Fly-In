@@ -44,7 +44,7 @@ class Lexer:
 
             if not fullmatch(r"[^\[\]]+(?:(?<=\s)\[[^\[\]]*\])?", line):
                 msg += f" in line {index}, bad metadata: {line}"
-                raise ValueError(msg)
+                raise LexerError(msg)
 
             type_, *rest = findall(r"\[[^\]]*\]|\S+", line)
             if not rest:

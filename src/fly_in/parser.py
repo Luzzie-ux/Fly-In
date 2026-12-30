@@ -45,7 +45,8 @@ class Parser:
 
     __RULES: ClassVar[dict[str, tuple[str, Callable[[str], object]]]] = {
         "zone": ("type", lambda value: ZoneType[value]),
-        "color": ("color", lambda value: Colors[value.upper()]),
+        "color": ("color", lambda value: getattr(Colors, value.upper(),
+                                                 Colors.WHITE)),
         "max_drones": ("capacity", __positive_int),
         "max_link_capacity": ("capacity", __positive_int),
     }
@@ -110,7 +111,7 @@ class Parser:
         if count <= 0:
             self.err(msg)
 
-        return [Drone(i) for i in range(count)]
+        return [Drone(i) for i in range(1, count + 1)]
 
     def to_zone(self, line: list[str]) -> Zone:
         if not self.is_node(line):
@@ -137,9 +138,9 @@ class Parser:
                 zone = self.to_zone(args)
                 level.add_zone(zone)
                 if kind == Token.start.value:
-                    level["start"] = zone
+                    level.head = zone
                 elif kind == Token.end.value:
-                    level["end"] = zone
+                    level.tail = zone
             case Token.connection.value:
                 level.add_con(self.to_con(args))
             case _:
@@ -153,11 +154,17 @@ class Parser:
         names = set(level["zones"])
         for link in level["connections"].values():
             if link.point_a not in names or link.point_b not in names:
-                m = (
+                msg = (
                     f"{link.point_a} or {link.point_b} "
                     "is not defined in any previous zone"
                 )
-                raise TypeError(m)
+                raise TypeError(msg)
+            if link.point_a == link.point_b:
+                msg = (
+                    f"{link.point_a} and {link.point_b} "
+                    "are duplicate names"
+                )
+                raise ValueError(msg)
 
     def __call__(self, file: File) -> Level:
         level = Level().set("name", file.name)
@@ -173,5 +180,5 @@ class Parser:
                 )
                 raise ParserError(msg) from e
 
-        level["start"].capacity = level["end"].capacity = len(level["drones"])
+        level.head.capacity = level.tail.capacity = len(level["drones"])
         return level
