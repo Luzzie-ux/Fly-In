@@ -36,12 +36,8 @@ class Lexer:
         name: str = getattr(file, "name", "<filename>")
         tokens: dict[int, list[str]] = {}
 
-        first: list[str] = []
         for index, raw in enumerate(file, start=1):
             msg = f"On file {name} in line {index}, "
-            if first and first[0] != Token.drones.value:
-                msg += f"expected nb_drones: <number>, got: '{raw}'"
-                raise LexerError(msg)
 
             line = raw.split("#", 1)[0].strip()
             if not line:
@@ -62,8 +58,11 @@ class Lexer:
             if not rest[-1].startswith("["):
                 rest.append("[]")
 
+            if not tokens and type_ != Token.drones.value:
+                msg += f"expected nb_drones: <number>, got: '{raw}'"
+                raise LexerError(msg)
+
             tokens[index] = [type_, *rest]
-            first.append(type_)
         return tokens
 
     @staticmethod
