@@ -34,23 +34,28 @@ class Lexer:
     @staticmethod
     def tokenize(file: TextIO) -> dict[int, list[str]]:
         name: str = getattr(file, "name", "<filename>")
-        msg: str = f"On {name},"
         tokens: dict[int, list[str]] = {}
 
+        first: list[str] = []
         for index, raw in enumerate(file, start=1):
+            msg = f"On file {name} in line {index}, "
+            if first and first[0] != Token.drones.value:
+                msg += f"expected nb_drones: <number>, got: '{raw}'"
+                raise LexerError(msg)
+
             line = raw.split("#", 1)[0].strip()
             if not line:
                 continue
 
             if not fullmatch(r"[^\[\]]+(?:(?<=\s)\[[^\[\]]*\])?", line):
-                msg += f" in line {index}, bad metadata: {line}"
+                msg += f"got malformed metadata: '{raw}'"
                 raise LexerError(msg)
 
             type_, *rest = findall(r"\[[^\]]*\]|\S+", line)
             if not rest:
-                msg = (
-                    f"in line {index}, got: {line} "
-                    "but expected -> type: data [option=value or None, ...]"
+                msg += (
+                    f"got: '{raw}', but expected -> "
+                    "type: data [option=value or None, ...]"
                 )
                 raise LexerError(msg)
 
@@ -58,6 +63,7 @@ class Lexer:
                 rest.append("[]")
 
             tokens[index] = [type_, *rest]
+            first.append(type_)
         return tokens
 
     @staticmethod

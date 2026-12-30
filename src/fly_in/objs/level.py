@@ -2,8 +2,7 @@
 Level Module
 """
 
-from types import UnionType
-from typing import Literal, Self, cast, get_args, get_origin, overload
+from typing import Literal, Self, get_args, get_origin, overload
 
 from .connection import Connection
 from .drone import Drone
@@ -12,24 +11,28 @@ from .zone import Zone
 
 class Level:
     __vars: dict[str, object]
-    __types: dict[str, type | UnionType]
-    head: Zone
-    tail: Zone
+    __types: dict[str, type]
+    __head: Zone
+    __tail: Zone
 
     def __init__(self) -> None:
-        self.head = Zone("", 0, 0)
-        self.tail = self.head
+        self.__head = Zone("", 0, 0)
+        self.__tail = self.__head
         self.__vars = {
             "name": "",
             "drones": [],
             "zones": {},
             "connections": {},
+            "start": self.__head,
+            "end": self.__tail
         }
         self.__types = {
             "name": str,
             "drones": list[Drone],
             "zones": dict[str, Zone],
             "connections": dict[str, Connection],
+            "start": Zone,
+            "end": Zone
         }
 
     def __str__(self) -> str:
@@ -44,9 +47,6 @@ class Level:
         if key not in self.__vars or key not in self.__types:
             msg = f"no key '{key}' found in object '{self.__class__.__name__}'"
             raise KeyError(msg)
-
-    @overload
-    def __getitem__(self, key: int) -> Drone: ...
 
     @overload
     def __getitem__(self, key: Literal["name"]) -> str: ...
@@ -65,27 +65,9 @@ class Level:
     @overload
     def __getitem__(self, key: str) -> object: ...
 
-    @overload
-    def __getitem__(self, key: str | int) -> object: ...
-
-    def __getitem__(self, key: str | int) -> object:
-        if isinstance(key, int):
-            drones = cast("list[Drone]", self.__vars["drones"])
-            return drones[key]
-
-        zones = cast("dict[str, Zone]", self.__vars["zones"])
-        cons = cast("dict[str, Connection]", self.__vars["connections"])
-
-        if key in zones:
-            return zones[key]
-        if key in cons:
-            return cons[key]
-
+    def __getitem__(self, key: str) -> object:
         self.__testkey(key)
         return self.__vars[key]
-
-    @overload
-    def get(self, key: int) -> Drone: ...
 
     @overload
     def get(self, key: Literal["name"]) -> str: ...
@@ -102,11 +84,8 @@ class Level:
     @overload
     def get(self, key: str) -> object: ...
 
-    def get(self, key: str | int) -> object:
+    def get(self, key: str) -> object:
         return self[key]
-
-    @overload
-    def __setitem__(self, key: int, value: Drone) -> None: ...
 
     @overload
     def __setitem__(self, key: Literal["name"], value: str) -> None: ...
@@ -129,18 +108,7 @@ class Level:
     @overload
     def __setitem__(self, key: str, value: object) -> None: ...
 
-    @overload
-    def __setitem__(self, key: str | int, value: object) -> None: ...
-
-    def __setitem__(self, key: str | int, value: object) -> None:
-        if isinstance(key, int):
-            drones = cast("list[Drone]", self.__vars["drones"])
-            if not isinstance(value, Drone):
-                msg = f"expected a value of type Drone, but got: {type(value)}"
-                raise TypeError(msg)
-            drones[key] = value
-            return
-
+    def __setitem__(self, key: str, value: object) -> None:
         self.__testkey(key)
         type_ = self.__types[key]
         origin = get_origin(type_) or type_
@@ -161,9 +129,6 @@ class Level:
         self.__vars[key] = value
 
     @overload
-    def set(self, key: int, value: Drone) -> Self: ...
-
-    @overload
     def set(self, key: Literal["name"], value: str) -> Self: ...
 
     @overload
@@ -180,8 +145,33 @@ class Level:
     @overload
     def set(self, key: str, value: object) -> Self: ...
 
-    def set(self, key: str | int, value: object) -> Self:
+    def set(self, key: str, value: object) -> Self:
         self[key] = value
+        return self
+
+    @overload
+    def add(self, drone: Drone, /) -> Self: ...
+
+    @overload
+    def add(self, zone: Zone, /) -> Self: ...
+
+    @overload
+    def add(self, con: Connection, /) -> Self: ...
+
+    def add(self, obj: Drone | Zone | Connection, /) -> Self:
+        match obj:
+            case Drone():
+                self["drones"].append(obj)
+            case Zone():
+                self["zones"][obj.name] = obj
+            case Connection():
+                self["connections"][obj.name()] = obj
+            case _:
+                msg = (
+                    "expected either Drone, Zone or Connection "
+                    f"but got: {type(obj)}"
+                )
+                raise TypeError(msg)
         return self
 
     def add_drone(self, drone: Drone) -> Self:
@@ -195,3 +185,21 @@ class Level:
     def add_con(self, connection: Connection) -> Self:
         self["connections"][connection.name()] = connection
         return self
+
+    @property
+    def head(self) -> Zone:
+        return self.__head
+
+    @head.setter
+    def head(self, value: Zone) -> None:
+        self.__head = value
+        self["start"] = value
+
+    @property
+    def tail(self) -> Zone:
+        return self.__tail
+
+    @tail.setter
+    def tail(self, value: Zone) -> None:
+        self.__tail = value
+        self["end"] = value

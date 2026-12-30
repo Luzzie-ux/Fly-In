@@ -136,35 +136,39 @@ class Parser:
                 level["drones"] = self.to_drone(args)
             case Token.start.value | Token.hub.value | Token.end.value:
                 zone = self.to_zone(args)
-                level.add_zone(zone)
+                if zone.name in level["zones"]:
+                    self.err(f"Duplicate zone {zone.name!r}")
+                level.add(zone)
+
                 if kind == Token.start.value:
                     level.head = zone
                 elif kind == Token.end.value:
                     level.tail = zone
+
             case Token.connection.value:
-                level.add_con(self.to_con(args))
+                con = self.to_con(args)
+                if con.point_a == con.point_b:
+                    self.err(
+                        f"Self-loop connection {con.name()!r} is not allowed"
+                    )
+                if (
+                    con.point_a not in level["zones"]
+                    or con.point_b not in level["zones"]
+                ):
+                    self.err(
+                        f"{con.point_a} or {con.point_b} is not defined yet"
+                    )
+                if (
+                    con.name() in level["connections"]
+                    or f"{con.point_b}-{con.point_a}" in level["connections"]
+                ):
+                    self.err(f"Duplicate connection {con.name()!r}")
+                level.add(con)
             case _:
                 self.err(
                     f"unknown type {kind!r}, "
                     "expected nb_drones, hub or connection"
                 )
-
-    @staticmethod
-    def __check(level: Level) -> None:
-        names = set(level["zones"])
-        for link in level["connections"].values():
-            if link.point_a not in names or link.point_b not in names:
-                msg = (
-                    f"{link.point_a} or {link.point_b} "
-                    "is not defined in any previous zone"
-                )
-                raise TypeError(msg)
-            if link.point_a == link.point_b:
-                msg = (
-                    f"{link.point_a} and {link.point_b} "
-                    "are duplicate names"
-                )
-                raise ValueError(msg)
 
     def __call__(self, file: File) -> Level:
         level = Level().set("name", file.name)
@@ -172,13 +176,11 @@ class Parser:
         for i, (kind, *args) in file:
             try:
                 self.__add_line(level, kind, args)
-                self.__check(level)
             except (ParserError, KeyError, ValueError, TypeError) as e:
                 msg = (
                     f"On {file.name} in line {i}, "
                     f"got an {type(e).__name__}: {e}"
                 )
                 raise ParserError(msg) from e
-
         level.head.capacity = level.tail.capacity = len(level["drones"])
         return level
