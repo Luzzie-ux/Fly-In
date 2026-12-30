@@ -2,11 +2,11 @@ import sys
 from argparse import ArgumentParser, Namespace
 from pathlib import Path
 
-from .lexer import Lexer, LexerError
-from .parser import Parser, ParserError
 from .gui import GUI
-from .tui import TUI
+from .lexer import Lexer, LexerError
 from .objs import Level
+from .parser import Parser, ParserError
+from .tui import TUI
 
 
 class Program:
