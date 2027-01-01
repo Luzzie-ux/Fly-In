@@ -75,8 +75,8 @@ class Program:
     gui = GUI()
 
     @staticmethod
-    def load(ui: TUI | GUI) -> None:
-        # TO BE DONE
+    def load() -> None:
+        ui = Program.tui if not Program.args().gui else Program.gui
         print(f"starting the {ui.__class__.__name__}")
 
     @staticmethod
@@ -113,9 +113,21 @@ class Program:
         return levels
 
     @staticmethod
+    def log(levels: list[Level]) -> None:
+        print("Logging: ")
+        for level in levels:
+            print(level)
+            print("\nZones: ", end="")
+            for zone in level["zones"]:
+                print(zone, end=" ")
+            print("\nConnections: ", end="")
+            for con in level["connections"]:
+                print(con, end=" ")
+            print()
+
+    @staticmethod
     def main() -> int:
-        ui = Program.tui if not Program.args().gui else Program.gui
-        Program.load(ui)
+        Program.load()
 
         folder = Program.filter()
         levels: list[Level]
@@ -131,18 +143,9 @@ class Program:
             return -1
 
         finally:
-            print("Convertion ended")
+            print("[Fly-In]: Convertion ended")
 
-        print("Logging: ")
-        for level in levels:
-            print(level)
-            print("\nZones: ", end="")
-            for zone in level["zones"]:
-                print(zone, end=" ")
-            print("\nConnections: ", end="")
-            for con in level["connections"]:
-                print(con, end=" ")
-            print()
+        Program.log(levels)
 
-        print("Ending Simulation")
+        print("[Fly-In]: Ending Simulation")
         return 0
